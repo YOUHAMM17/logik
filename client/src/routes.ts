@@ -25,6 +25,7 @@ export const router = createRouter({
         { path: 'page/campagne', component: () => import('./ia/TourDeRoue.vue') },
         { path: 'page/questions', component: () => import('./ia/Questions.vue') },
         { path: 'page/billets', component: () => import('./ia/Billets.vue') },
+        { path: 'page/banc', component: () => import('./ia/BancEssai.vue') },
         { path: 'page/visites', component: () => import('./ia/Visites.vue') },
         { path: 'page/reinitialiser', component: () => import('./pages/Reinitialiser.vue') },
         { path: 'page/saisieIA', component: () => import('./ia/SaisieIA.vue') },

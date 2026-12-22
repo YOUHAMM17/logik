@@ -12,7 +12,7 @@ import { brouillonIA } from '../ia/brouillon.ts';
 import { agirPuisFermer, utiliserFiche } from './utiliserFiche.ts';
 import { ajouterJours } from '../../../moteur/dates.ts';
 import { calculerFacture, formater, LIBELLES_TAXES } from '../../../moteur/montants.ts';
-import { SEUIL_APPROBATION, type SaisieFactureCap } from '../../../moteur/cap.ts';
+import { estCompteAchat, SEUIL_APPROBATION, type SaisieFactureCap } from '../../../moteur/cap.ts';
 import type { FactureCap, LigneFacture, TransactionGL } from '../../../moteur/types.ts';
 
 const props = defineProps<{ cle?: string }>();
@@ -104,7 +104,7 @@ async function annuler(): Promise<void> {
         <table class="lignes">
           <thead><tr><th>Compte GL</th><th>Commentaire</th><th>Taxable</th><th class="montant">Montant ($)</th><th v-if="!lecture"><button type="button" class="icone" title="Ajouter une ligne" @click="fiche.lignes.push(vide())"><Icone nom="ajout" /></button></th></tr></thead>
           <tbody><tr v-for="(l, i) in fiche.lignes" :key="i">
-            <td><ChampCode v-model="l.compte" titre="Comptes du GL" :options="listes.comptes.filter((c) => c.actif && (c.categorie === 'Dépense' || c.categorie === 'Actif'))" :lecture-seule="lecture" :aria-label="`Compte ligne ${i + 1}`" /></td>
+            <td><ChampCode v-model="l.compte" titre="Comptes du GL" :options="listes.comptes.filter((c) => c.actif && estCompteAchat(c))" :lecture-seule="lecture" :aria-label="`Compte ligne ${i + 1}`" /></td>
             <td><input v-model="l.commentaire" :readonly="lecture" :aria-label="`Commentaire ligne ${i + 1}`" /></td>
             <td class="centre"><input v-model="l.taxable" type="checkbox" :disabled="lecture" :aria-label="`Taxable ligne ${i + 1}`" /></td>
             <td><ChampMontant v-model="l.montant" :lecture-seule="lecture" :aria-label="`Montant ligne ${i + 1}`" /></td>

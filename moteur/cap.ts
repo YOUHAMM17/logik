@@ -1,4 +1,4 @@
-import type { Categorie, FactureCap, Fournisseur, GroupeTaxes, LigneFacture, LigneGL } from './types.ts';
+import type { Compte, Categorie, FactureCap, Fournisseur, GroupeTaxes, LigneFacture, LigneGL } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { ajouterJours } from './dates.ts';
 import { calculerFacture, estMontant, formater, TAUX_TVQ } from './montants.ts';
@@ -50,6 +50,10 @@ export interface SaisieFactureCap {
 }
 
 /** Valide et calcule sans rien inscrire. Partagé par la saisie manuelle et la saisie assistée. */
+/** Comptes qu'une ligne de facture peut recevoir. Même règle pour l'écran, la consigne de l'IA et le contrôle. */
+export const estCompteAchat = (c: Pick<Compte, 'code' | 'categorie'>): boolean =>
+  CATEGORIES_ACHAT.includes(c.categorie) && !([CONTROLE.aRecevoir, CONTROLE.tpsARecevoir, CONTROLE.tvqARecevoir] as string[]).includes(c.code);
+
 export function preparerFacture({ d, ctx }: Pick<Portee, 'd' | 'ctx'>, p: SaisieFactureCap) {
   const fournisseur = d.fournisseurs.find((f) => f.code === p.fournisseur.trim().toUpperCase());
   if (!p.fournisseur.trim()) throw erreur('VIDE', 'Fournisseur');
@@ -65,9 +69,7 @@ export function preparerFacture({ d, ctx }: Pick<Portee, 'd' | 'ctx'>, p: Saisie
   lignes.forEach((l, i) => {
     if (!estMontant(l.montant) || l.montant === 0) throw erreur('MONTANT', i + 1);
     const compte = exigerCompteActif(d, l.compte);
-    if (!CATEGORIES_ACHAT.includes(compte.categorie) || ([CONTROLE.aRecevoir, CONTROLE.tpsARecevoir, CONTROLE.tvqARecevoir] as string[]).includes(l.compte)) {
-      throw erreur('COMPTE_INTERDIT', compte.code, compte.nom);
-    }
+    if (!estCompteAchat(compte)) throw erreur('COMPTE_INTERDIT', compte.code, compte.nom);
   });
   const taxes = p.taxes ?? fournisseur.taxes;
   // Panne volontaire « taxe » : taux de TVQ erroné, pour démontrer la détection d'une vraie régression.

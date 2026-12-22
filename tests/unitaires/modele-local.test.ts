@@ -58,3 +58,11 @@ it('consulte les données par les mêmes outils, avec les mêmes droits', async 
   expect(outils[0]!.content).not.toContain('Ladémo');
   expect(outils[1]!.content).toContain('PLOM01');
 });
+
+it("la consigne de saisie n'offre que des comptes acceptés par le contrôle", async () => {
+  repondre = () => message({ content: '{' });
+  await ia.lireFacture(monter().donnees(), 'Facture', '2026-12-15');
+  const plan = (recu.messages as { content: string }[])[0]!.content;
+  expect(plan).toContain('632000');
+  for (const interdit of ['111100', '113200', '113250', '113260']) expect(plan).not.toContain(interdit);
+});

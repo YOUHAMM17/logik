@@ -117,7 +117,7 @@ export const MODULES: Module[] = [
         p('90.20.203', 'Tour de roue', 'campagne'), p('90.20.201', 'Centre QA', 'centreQA'), p('90.20.202', 'Générateur de tests', 'generateur'),
       ] },
       { titre: 'Coulisses', elements: [
-        p('90.30.303', 'Visites guidées', 'visites'), p('90.30.301', 'Comment Logik a été construit', 'methode'), p('90.30.302', 'Journal des appels IA', 'journalIA'),
+        p('90.30.303', 'Visites guidées', 'visites'), p('90.30.301', 'Comment Logik a été construit', 'methode'), p('90.30.302', 'Journal des appels IA', 'journalIA'), p('90.30.304', "Banc d'essai des modèles", 'banc'),
       ] },
     ],
   },

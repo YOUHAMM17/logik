@@ -15,13 +15,14 @@ import { saisieSecours } from '../../moteur/ia/saisie.ts';
 import { expliquerLocalement } from '../../moteur/ia/ecarts.ts';
 import { TESTS_SECOURS, verifierCode } from '../../moteur/ia/essais.ts';
 import { formater } from '../../moteur/montants.ts';
+import { estCompteAchat } from '../../moteur/cap.ts';
 import { elementsDe, MODULES, trouverEcran } from '../../moteur/menus.ts';
 import { RACINE } from '../config.ts';
 import { consulter, demander } from './client.ts';
 import { schemaBilan, schemaBillet, schemaEcarts, schemaFacture, schemaTest, schemaTriage } from './schemas.ts';
 
 export function lireFacture(d: DonneesCompagnie, texte: string, aujourdhui: string) {
-  const comptes = d.comptes.filter((c) => c.actif && (c.categorie === 'Dépense' || c.categorie === 'Actif')).map((c) => `${c.code} ${c.nom} (${c.categorie})`).join('\n');
+  const comptes = d.comptes.filter((c) => c.actif && estCompteAchat(c)).map((c) => `${c.code} ${c.nom} (${c.categorie})`).join('\n');
   const fournisseurs = d.fournisseurs.filter((f) => f.actif).map((f) => `${f.code} ${f.nom}, compte habituel ${f.compteAchat || 'aucun'}`).join('\n');
   return demander({
     usage: 'saisie', effort: 'low', schema: schemaFacture,

@@ -12,7 +12,7 @@ interface Message { role: 'system' | 'user' | 'assistant' | 'tool'; content: str
 interface Reponse { model: string; message: Message; done_reason?: string; prompt_eval_count?: number; eval_count?: number }
 
 /** Un premier appel charge le modèle en mémoire : sur un portable sans carte graphique, c'est long. */
-const PATIENCE = 300_000;
+const PATIENCE = Number(process.env.LOGIK_PATIENCE_MIN ?? 5) * 60_000;
 /** Ollama tronque sans prévenir au-delà de sa fenêtre par défaut, trop courte pour le plan comptable. */
 const CONTEXTE = 16_384;
 
