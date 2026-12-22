@@ -14,7 +14,7 @@ export default defineConfig({
   use: { ...devices['Desktop Chrome'], baseURL: site ?? 'http://127.0.0.1:4173/', viewport: { width: 1280, height: 720 }, locale: 'fr-CA', actionTimeout: 6_000, trace: 'off' },
   projects: [
     { name: 'connexion', testMatch: 'connexion.setup.ts' },
-    { name: 'web', testMatch: ['parcours/*.spec.ts', 'edition/*.spec.ts'], dependencies: ['connexion'], use: { storageState: 'test-results/session-web.json' } },
+    { name: 'web', testMatch: ['parcours/*.spec.ts', 'edition/*.spec.ts', 'web/*.spec.ts'], dependencies: ['connexion'], use: { storageState: 'test-results/session-web.json' } },
   ],
   ...(site ? {} : { webServer: { command: 'node node_modules/vite/bin/vite.js preview client --mode web --outDir ../dist-web --port 4173 --strictPort --host 127.0.0.1', url: 'http://127.0.0.1:4173/', reuseExistingServer: false } }),
 });

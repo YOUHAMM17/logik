@@ -1,7 +1,7 @@
 import type { Contexte, DonneesCompagnie } from '../types.ts';
 import type { Controle } from './contrats.ts';
 import type { SaisieFactureCap } from '../cap.ts';
-import { preparerFacture } from '../cap.ts';
+import { estCompteAchat, preparerFacture } from '../cap.ts';
 import { ErreurMetier } from '../erreurs.ts';
 import { ajouterJours } from '../dates.ts';
 import { exigerDate, exigerPeriodeOuverte } from '../ecritures.ts';
@@ -132,3 +132,12 @@ export function saisieSecours(texte: string, aujourdhui: string): PropositionFac
   };
   return reponses[exemple.cle]!;
 }
+
+export interface EntreeFacture { texte: string; aujourdhui: string; comptes: { code: string; nom: string; categorie: string }[]; fournisseurs: { code: string; nom: string; compteAchat: string }[] }
+
+/** Ne garde que ce que le modèle doit connaître : ni solde, ni coordonnées, ni facture existante. */
+export const entreeFacture = (d: DonneesCompagnie, texte: string, aujourdhui: string): EntreeFacture => ({
+  texte, aujourdhui,
+  comptes: d.comptes.filter((c) => c.actif && estCompteAchat(c)).map(({ code, nom, categorie }) => ({ code, nom, categorie })),
+  fournisseurs: d.fournisseurs.filter((f) => f.actif).map(({ code, nom, compteAchat }) => ({ code, nom, compteAchat })),
+});

@@ -15,7 +15,7 @@ import { produireRapport, type Criteres } from './rapports.ts';
 import { comparer, type RapportComparable } from './comparaison.ts';
 import { COMPAGNIES, semer } from './semis.ts';
 import { elementsDe, MODULES } from './menus.ts';
-import { verifierSaisie, type PropositionFacture } from './ia/saisie.ts';
+import { entreeFacture, verifierSaisie, type PropositionFacture } from './ia/saisie.ts';
 
 export const VERSION = '1.2.0';
 const DUREE_SESSION = 12 * 60 * 60 * 1000;
@@ -163,6 +163,7 @@ const ACTIONS = {
   }),
   'comparaison.executer': lire(({ etat, session }: Requete, p: { rapport: RapportComparable; criteres: Criteres }) =>
     comparer(etat.environnements.acceptation[session.compagnie]!, etat.environnements.test[session.compagnie]!, p.rapport, p.criteres), '90.10.102'),
+  'ia.entreeFacture': lire(({ d, ctx }: Requete, p: { texte: string }) => entreeFacture(d, p.texte, ctx.aujourdhui), '90.10.101'),
   'ia.verifierSaisie': lire((r: Requete, p: { texte: string; proposition: PropositionFacture }) => verifierSaisie(r, p.texte, p.proposition), '90.10.101'),
   'donnees.reinitialiser': muter(({ etat, ctx, session }: Requete, _p: Record<string, never>) => {
     const neuf = semer(ctx);

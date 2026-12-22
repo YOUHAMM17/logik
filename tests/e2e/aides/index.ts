@@ -126,6 +126,8 @@ export const test = base.extend<{ logik: Logik; preuves: void }>({
     if (info.status !== info.expectedStatus) await recueillirPreuves(context, info, reponses);
   }, { auto: true }],
   logik: async ({ page, context }, use) => {
+    // Aucun test n'appelle le vrai modèle : il répondrait différemment chaque fois et viderait l'allocation du jour.
+    await context.route('**/relais.json', (r) => r.fulfill({ json: { url: '' } }));
     await page.goto('./');
     await use(new Logik(page, context));
   },

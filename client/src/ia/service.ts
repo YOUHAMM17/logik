@@ -9,47 +9,75 @@ import { redigerBilan } from '../../../moteur/campagne.ts';
 import type { Campagne } from '../../../moteur/types.ts';
 import type { Comparaison, RapportComparable } from '../../../moteur/comparaison.ts';
 import type { Criteres } from '../../../moteur/rapports.ts';
+import { FICHES } from '../../../moteur/fiches.ts';
+import type { ReponseRelais } from '../../../moteur/ia/relais.ts';
 import { contexte } from '../session.ts';
+import { configuration, journal, poster, relais } from './relais.ts';
 import type { Reponse } from '../../../moteur/index.ts';
 import { ErreurMetier } from '../../../moteur/erreurs.ts';
 
 /**
- * Porte unique vers l'IA. L'édition web n'a pas de serveur, donc pas de clé :
- * elle utilise toujours le mode secours, et le dit.
+ * Porte unique vers l'IA. L'édition locale passe par son serveur. L'édition web passe par un relais
+ * sans clé dans la page ; sans relais, ou s'il échoue, elle utilise le mode secours, et le dit.
  */
-const RAISON_WEB = "L'édition web n'appelle aucune IA : une clé d'accès ne doit jamais se trouver dans un site public.";
-const secours = <T>(donnees: T): ReponseIA<T> => ({ mode: 'secours', donnees, raison: RAISON_WEB });
+const SANS_RELAIS = "Aucun modèle n'est branché à ce site pour le moment.";
+
+async function parRelais<T>(usage: string, appelerModele: () => Promise<ReponseRelais<T>>, preparee: () => T | null | Promise<T | null>, limite: string): Promise<ReponseIA<T>> {
+  await configuration;
+  let raison = SANS_RELAIS;
+  if (relais.value) {
+    try {
+      const r = await appelerModele();
+      journal.noter(usage, r.appel);
+      return { mode: 'direct', ...r };
+    } catch (e) {
+      raison = (e as Error).message;
+      journal.noter(usage, null, raison);
+    }
+  }
+  const donnees = await preparee();
+  if (donnees === null) throw new ErreurMetier(9080, `${raison} ${limite}`);
+  return { mode: 'secours', donnees, raison };
+}
 
 export const ia = {
   async saisie(texte: string): Promise<ReponseIA<PropositionFacture>> {
     if (EDITION === 'locale') return requete('ia/saisie', { texte });
-    const p = saisieSecours(texte, contexte.value!.aujourdhui);
-    if (!p) throw new ErreurMetier(9080, "Le mode secours ne connaît que les trois exemples fournis. L'édition locale, avec une clé, lit n'importe quelle facture.");
-    return secours(p);
+    const jour = contexte.value!.aujourdhui;
+    return parRelais('saisie', async () => poster('saisie', await appeler('ia.entreeFacture', { texte })), () => saisieSecours(texte, jour), 'Le mode secours ne connaît que les trois exemples fournis.');
   },
   async ecarts(rapport: RapportComparable, criteres: Criteres, comparaison: Comparaison): Promise<ReponseIA<ExplicationEcart>> {
-    return EDITION === 'locale' ? requete('ia/ecarts', { rapport, criteres }) : secours(expliquerLocalement(comparaison));
+    return EDITION === 'locale' ? requete('ia/ecarts', { rapport, criteres }) : parRelais('ecarts', () => poster('ecarts', comparaison), () => expliquerLocalement(comparaison), '');
   },
   async triage(rapport: RapportQA): Promise<ReponseIA<Triage>> {
-    return EDITION === 'locale' ? requete('ia/triage', { id: rapport.id }) : secours(rapport.regles);
+    // La panne simulée reste dans la page : la transmettre au tri serait tricher.
+    return EDITION === 'locale' ? requete('ia/triage', { id: rapport.id }) : parRelais('triage', () => poster('triage', { echecs: rapport.echecs, regles: rapport.regles }), () => rapport.regles, '');
   },
   async generer(fiche: string): Promise<ReponseIA<TestGenere>> {
-    return EDITION === 'locale' ? requete('ia/generer', { fiche }) : secours(TESTS_SECOURS[fiche]!);
+    if (EDITION === 'locale') return requete('ia/generer', { fiche });
+    return parRelais('generation', async () => {
+      const { contexteTest } = await import('./contexteTest.ts');
+      return poster('generation', await contexteTest(FICHES.find((f) => f.id === fiche)!));
+    }, () => TESTS_SECOURS[fiche] ?? null, 'Le mode secours ne connaît que quatre fiches : GL-01, CAP-01, CAP-02 et CAR-01.');
   },
   async question(question: string): Promise<ReponseIA<ReponseQuestion>> {
     if (EDITION === 'locale') return requete('ia/question', { question });
-    const prete = questionPrete(question);
-    if (!prete) throw new ErreurMetier(9080, "Le mode secours ne répond qu'aux questions proposées. L'édition locale, avec une clé, répond aux vôtres.");
-    return secours(await prete.repondre(appeler, contexte.value!.aujourdhui));
+    const jour = contexte.value!.aujourdhui;
+    return parRelais('question', async () => {
+      const { questionParRelais } = await import('../../../moteur/ia/relais.ts');
+      return questionParRelais(poster, appeler, question, jour);
+    }, async () => (await questionPrete(question)?.repondre(appeler, jour)) ?? null, "Le mode secours ne répond qu'aux questions proposées.");
   },
   async billet(texte: string): Promise<ReponseIA<AnalyseBillet>> {
     if (EDITION === 'locale') return requete('ia/billet', { texte });
     const connu = BILLETS.find((b) => b.texte.trim() === texte.trim());
-    if (!connu) throw new ErreurMetier(9080, "Le mode secours ne connaît que les billets d'exemple. L'édition locale, avec une clé, analyse les autres.");
-    return secours(ANALYSES_SECOURS[connu.cle]!);
+    return parRelais('billet', () => poster('billet', { texte }), () => (connu ? ANALYSES_SECOURS[connu.cle]! : null), "Le mode secours ne connaît que les billets d'exemple.");
   },
   async bilan(campagne: Campagne): Promise<ReponseIA<BilanCampagne>> {
-    return EDITION === 'locale' ? requete('ia/bilan', { campagne: campagne.id }) : secours(redigerBilan(campagne));
+    if (EDITION === 'locale') return requete('ia/bilan', { campagne: campagne.id });
+    const { titre, ...prepare } = redigerBilan(campagne);
+    const r = await parRelais<Omit<BilanCampagne, 'titre'>>('bilan', () => poster('bilan', campagne), () => prepare, '');
+    return { ...r, donnees: { titre, ...r.donnees } };
   },
 };
 

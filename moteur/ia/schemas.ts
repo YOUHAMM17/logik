@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { AnalyseBillet, BilanCampagne, ExplicationEcart, TestGenere, Triage } from '../../moteur/ia/contrats.ts';
-import type { PropositionFacture } from '../../moteur/ia/saisie.ts';
-import { elementsDe, MODULES } from '../../moteur/menus.ts';
+import type { AnalyseBillet, BilanCampagne, ExplicationEcart, TestGenere, Triage } from './contrats.ts';
+import type { PropositionFacture } from './saisie.ts';
+import { elementsDe, MODULES } from '../menus.ts';
 
 /** Liste fermée : le modèle ne peut pas désigner un écran qui n'existe pas. */
 const ECRANS = MODULES.flatMap(elementsDe).filter((e) => e.ecran).map((e) => e.pgm);

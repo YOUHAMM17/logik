@@ -1,0 +1,10 @@
+{
+  // Relais de l'édition web vers un modèle ouvert. Déployé par Cloudflare à chaque envoi sur main.
+  "name": "logik-ia",
+  "main": "relais/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "ai": { "binding": "AI" },
+  "ratelimits": [{ "name": "DEBIT", "namespace_id": "1701", "simple": { "limit": 40, "period": 60 } }],
+  "observability": { "enabled": true }
+}

@@ -17,6 +17,6 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true
   },
-  "include": ["moteur", "client", "serveur", "tests", "scripts", "*.ts"],
+  "include": ["moteur", "relais", "client", "serveur", "tests", "scripts", "*.ts"],
   "exclude": ["node_modules", "dist", "dist-web"]
 }

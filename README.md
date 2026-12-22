@@ -27,8 +27,23 @@ Sur l'accueil, « Suivez une visite guidée selon votre métier » : direction, 
 |---|---|---|
 | Installation | Aucune | Node 22.13 ou plus récent |
 | Données | Dans votre navigateur | Dans le dossier `donnees/` |
-| IA | Mode secours, identifié comme tel | En direct si un accès est configuré |
+| IA | Modèle ouvert par le relais s'il est branché, sinon mode secours, identifié comme tel | En direct si un accès est configuré |
 | Playwright | Exécutions réelles enregistrées | Exécuté devant vous |
+
+## L'IA en direct sur le site
+
+Le site appelle un petit relais (`relais/`), hébergé gratuitement par Cloudflare, qui interroge un modèle ouvert (Gemma 4 26B). Il n'y a aucune clé dans la page. Le plan gratuit donne 10 000 neurones par jour ; au-delà, les appels sont refusés, jamais facturés, et Logik passe en mode secours.
+
+1. Créer un compte sur [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), plan gratuit.
+2. **Workers & Pages**, **Create application**, **GitHub**, puis choisir ce dépôt.
+3. Laisser le nom `logik-ia`, vider **Build command**, garder `npx wrangler deploy`, puis **Save and Deploy**.
+4. Copier l'adresse en `workers.dev` dans `client/public/relais.json`, puis publier le site.
+
+Ensuite, chaque envoi sur `main` met le relais à jour. Pour noter le modèle avec le banc d'essai :
+
+```bash
+LOGIK_RELAIS=https://logik-ia.exemple.workers.dev npm run evaluer
+```
 
 ## Installer l'édition locale
 

@@ -1,7 +1,8 @@
 import { request } from 'node:http';
 import { request as requestSecurisee } from 'node:https';
-import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
 import { z } from 'zod';
+import type { Outil } from '../../moteur/ia/demandes.ts';
+import { decrireChamps, type Champ } from '../../moteur/ia/ouvert.ts';
 import { config } from '../config.ts';
 
 /**
@@ -51,23 +52,6 @@ async function converser(corps: Record<string, unknown>): Promise<{ reponse: Rep
   return { reponse, usage };
 }
 
-interface Champ { type?: string; description?: string; enum?: unknown[]; anyOf?: Champ[]; items?: Champ; properties?: Record<string, Champ> }
-
-/**
- * Ollama impose la forme du JSON sans montrer le schéma au modèle : sans cette liste,
- * il remplit chaque champ d'après son seul nom.
- */
-export function decrireChamps(c: Champ, chemin = ''): string[] {
-  const reel = c.anyOf?.find((x) => x.type !== 'null') ?? c;
-  const choix = (reel.enum ?? []).length > 0 && reel.enum!.length <= 8 ? `Un choix parmi : ${reel.enum!.join(', ')}` : '';
-  const texte = [c.description, choix].filter(Boolean).join('. ');
-  return [
-    ...(chemin && texte ? [`- ${chemin} : ${texte}`] : []),
-    ...Object.entries(reel.properties ?? {}).flatMap(([nom, x]) => decrireChamps(x, chemin ? `${chemin}.${nom}` : nom)),
-    ...(reel.items ? decrireChamps(reel.items, `${chemin}[]`) : []),
-  ];
-}
-
 export async function demanderLocal<T>(d: { schema: z.ZodType<T>; consigne: string; contenu: string }): Promise<{ donnees: T; modele: string; usages: Usage[] }> {
   const format = z.toJSONSchema(d.schema);
   const { reponse, usage } = await converser({
@@ -81,9 +65,9 @@ export async function demanderLocal<T>(d: { schema: z.ZodType<T>; consigne: stri
   return { donnees: lu.data, modele: reponse.model, usages: [usage] };
 }
 
-export async function consulterLocal(d: { consigne: string; contenu: string; outils: BetaRunnableTool[]; toursMax: number }): Promise<{ texte: string; modele: string; usages: Usage[] }> {
+export async function consulterLocal(d: { consigne: string; contenu: string; outils: Outil[]; toursMax: number }): Promise<{ texte: string; modele: string; usages: Usage[] }> {
   const messages: Message[] = [{ role: 'system', content: d.consigne }, { role: 'user', content: d.contenu }];
-  const tools = d.outils.map((o) => ({ type: 'function', function: { name: o.name, description: 'description' in o ? o.description : '', parameters: 'input_schema' in o ? o.input_schema : {} } }));
+  const tools = d.outils.map((o) => ({ type: 'function', function: { name: o.name, description: o.description, parameters: z.toJSONSchema(o.entree) } }));
   const usages: Usage[] = [];
   for (let tour = 0; tour < d.toursMax; tour++) {
     const { reponse, usage } = await converser({ messages, tools });
@@ -99,7 +83,7 @@ export async function consulterLocal(d: { consigne: string; contenu: string; out
       const outil = d.outils.find((o) => o.name === f.name);
       let content: string;
       // Une erreur retourne au modèle, qui peut corriger sa demande ; elle ne contient jamais la donnée refusée.
-      try { content = outil ? String(await outil.run(outil.parse(f.arguments))) : `Erreur : l'outil ${f.name} n'existe pas.`; } catch (e) { content = `Erreur : ${(e as Error).message}`; }
+      try { content = outil ? await outil.executer(f.arguments) : `Erreur : l'outil ${f.name} n'existe pas.`; } catch (e) { content = `Erreur : ${(e as Error).message}`; }
       messages.push({ role: 'tool', tool_name: f.name, content });
     }
   }

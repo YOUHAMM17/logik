@@ -19,6 +19,7 @@ Prototype comptable avec IA et centre QA. Données fictives, dépôt public.
 - Changer la forme de l'état impose d'incrémenter `VERSION_ETAT`.
 - Une facture au-dessus du seuil passe par l'approbation ; un contrôle de fin de période s'ajoute dans `controlerPeriode()`.
 - Une fiche d'essai cite le titre exact de ses tests. Renommer un test impose de corriger `moteur/fiches.ts`.
+- Une consigne d'IA vit dans `moteur/ia/demandes.ts`, jamais dans la page : le relais et le serveur la partagent.
 - L'IA propose, le code contrôle, l'humain approuve. Toute réponse affiche sa provenance.
 - Un test s'appuie sur le rôle ou le libellé ; les sélecteurs vivent dans `tests/e2e/aides/`. Aucune pause fixe, au moins une assertion.
 

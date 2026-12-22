@@ -8,18 +8,43 @@ import type { Contexte, Etat } from '../moteur/types.ts';
 import type { RapportQA, ReponseIA } from '../moteur/ia/contrats.ts';
 import { BILLETS, verifierAnalyse } from '../moteur/ia/billets.ts';
 import { transactionsOubliees } from '../moteur/ia/ecarts.ts';
-import { exemplesFactures, verifierSaisie } from '../moteur/ia/saisie.ts';
+import { questionParRelais, type Poster, type ReponseRelais } from '../moteur/ia/relais.ts';
+import { entreeFacture, exemplesFactures, verifierSaisie } from '../moteur/ia/saisie.ts';
 import { montantsSansSource, type Lecteur } from '../moteur/ia/questions.ts';
 
 /**
  * Banc d'essai : le modèle configuré fait les vraies tâches de Logik, et ce code note ses réponses.
  * Utilisation : node --import tsx scripts/evaluer.ts [saisie|billets|questions|tri|ecarts …]
+ * LOGIK_RELAIS=https://… fait passer les demandes par le relais du site, avec LOGIK_MODELE au choix dans sa liste.
  * LOGIK_EVAL_SORTIE=fichier.json enregistre les réponses ; LOGIK_EVAL_RENOTER=fichier.json les note de nouveau, sans rappeler le modèle.
  */
 const donnees = mkdtempSync(join(tmpdir(), 'logik-eval-'));
 Object.assign(process.env, { LOGIK_DONNEES: donnees });
 const { config } = await import('../serveur/config.ts');
-const ia = await import('../serveur/ia/usages.ts');
+const relais = process.env.LOGIK_RELAIS?.replace(/\/$/, '');
+const ia = relais ? parRelais(relais) : await import('../serveur/ia/usages.ts');
+
+/** Mêmes demandes que l'édition web, envoyées au vrai relais. */
+function parRelais(adresse: string): Pick<typeof import('../serveur/ia/usages.ts'), 'lireFacture' | 'analyserBillet' | 'repondreQuestion' | 'trierEchecs' | 'expliquerEcarts'> {
+  const modele = process.env.LOGIK_MODELE ? `?modele=${encodeURIComponent(process.env.LOGIK_MODELE)}` : '';
+  const poster: Poster = async <T>(usage: string, corps: unknown) => {
+    const r = await fetch(`${adresse}/ia/${usage}${modele}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    const contenu = await r.json() as T & { message?: string };
+    if (!r.ok) throw new Error(contenu.message);
+    return contenu;
+  };
+  // Un échec reste un échec : le mode secours n'a rien à faire dans un banc d'essai.
+  const essayer = async <T>(f: () => Promise<ReponseRelais<T>>): Promise<ReponseIA<T>> => {
+    try { return { mode: 'direct', ...await f() }; } catch (e) { return { mode: 'secours', donnees: null as T, raison: (e as Error).message }; }
+  };
+  return {
+    lireFacture: (compagnie, texte, jour) => essayer(() => poster('saisie', entreeFacture(compagnie, texte, jour))),
+    analyserBillet: (texte) => essayer(() => poster('billet', { texte })),
+    repondreQuestion: (lecteur, q, jour) => essayer(() => questionParRelais(poster, lecteur, q, jour)),
+    trierEchecs: (r) => essayer(() => poster('triage', { echecs: r.echecs, regles: r.regles })),
+    expliquerEcarts: (c) => essayer(() => poster('ecarts', c)),
+  };
+}
 
 const JOUR = '2026-12-15';
 let etat: Etat | null = null;
@@ -125,7 +150,7 @@ const cas = [...saisie, ...billets, ...questions, ...tri, ...ecarts].filter((c) 
 interface Resultat { tache: string; nom: string; texte?: string; ok: boolean; direct: boolean; secondes: number; manquements: string[]; reponse?: unknown }
 const resultats: Resultat[] = [];
 const anciens = process.env.LOGIK_EVAL_RENOTER ? JSON.parse(readFileSync(process.env.LOGIK_EVAL_RENOTER, 'utf8')) as { modele: string; resultats: Resultat[] } : null;
-const modele = anciens?.modele ?? config.modele;
+const modele = anciens?.modele ?? (relais ? process.env.LOGIK_MODELE || 'modèle principal du relais' : config.modele);
 console.log(`Modèle : ${modele}${anciens ? ', réponses enregistrées' : ` (${config.fournisseur})`}, ${cas.length} cas`);
 for (const c of cas) {
   const debut = Date.now();

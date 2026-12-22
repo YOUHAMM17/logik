@@ -6,13 +6,14 @@ import ListeControles from './ListeControles.vue';
 import { ia, qa, type EtatQA } from './service.ts';
 import { EDITION, requete } from '../api.ts';
 import { avertir } from '../boites.ts';
+import { relais } from './relais.ts';
 import { FICHES } from '../../../moteur/fiches.ts';
 import { TESTS_SECOURS, verifierCode } from '../../../moteur/ia/essais.ts';
 import type { RapportQA, ReponseIA, TestGenere } from '../../../moteur/ia/contrats.ts';
 
 /** Sans IA, seules les fiches préparées ont un test à montrer. */
-const CHOIX = EDITION === 'web' ? FICHES.filter((f) => TESTS_SECOURS[f.id]) : FICHES;
-const cle = ref(CHOIX[0]!.id);
+const choix = computed(() => (EDITION === 'web' && !relais.value ? FICHES.filter((f) => TESTS_SECOURS[f.id]) : FICHES));
+const cle = ref(choix.value[0]!.id);
 const fiche = computed(() => FICHES.find((f) => f.id === cle.value)!);
 const reponse = ref<ReponseIA<TestGenere> | null>(null);
 const code = ref('');
@@ -50,7 +51,7 @@ async function approuver(): Promise<void> {
     <p>Une fiche d'essai manuelle devient un test Playwright. L'IA rédige, le code contrôle, vous relisez et approuvez.</p>
     <div class="deux larges">
       <div>
-        <label class="bloc">Fiche d'essai <select v-model="cle"><option v-for="f in CHOIX" :key="f.id" :value="f.id">{{ f.id }} - {{ f.titre }}</option></select></label>
+        <label class="bloc">Fiche d'essai <select v-model="cle"><option v-for="f in choix" :key="f.id" :value="f.id">{{ f.id }} - {{ f.titre }}</option></select></label>
         <dl class="fiche-lue"><dt>Écran</dt><dd>{{ fiche.pgm }}</dd><dt>Priorité</dt><dd>{{ fiche.priorite }}</dd><dt>Conditions</dt><dd>{{ fiche.preconditions }}</dd></dl>
         <ol><li v-for="e in fiche.etapes" :key="e">{{ e }}</li></ol>
         <p><b>Résultat attendu :</b> {{ fiche.resultat }}</p>
@@ -74,7 +75,7 @@ async function approuver(): Promise<void> {
         <button class="bouton principal" :disabled="!pret || !!etat" @click="approuver"><Icone nom="jouer" />{{ etat ? 'Exécution en cours…' : 'Approuver et exécuter' }}</button>
         <p v-if="resultat" class="verdict" :class="resultat.echecs.length ? 'refus' : 'ok'" role="status"><b>{{ resultat.echecs.length ? 'ÉCHEC' : 'RÉUSSI' }}</b> {{ resultat.echecs[0]?.message ?? `Test exécuté en ${(resultat.dureeMs / 1000).toFixed(1).replace('.', ',')} s. Il fait maintenant partie de « npm run test:e2e ».` }}</p>
       </template>
-      <p v-else class="aide">L'exécution demande l'édition locale. Ces quatre tests ont été exécutés avec succès avant la publication.</p>
+      <p v-else class="aide">L'exécution demande l'édition locale.{{ reponse.mode === 'secours' ? ' Ce test préparé a été exécuté avec succès avant la publication.' : " Ce test n'a pas été exécuté : il reste à relire." }}</p>
     </template>
   </section>
 </template>

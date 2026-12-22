@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import Icone from '../composants/Icone.vue';
 import ProvenanceIA from './ProvenanceIA.vue';
 import ListeControles from './ListeControles.vue';
+import AvisRelais from './AvisRelais.vue';
 import { ia } from './service.ts';
 import { brouillonIA } from './brouillon.ts';
 import { appeler } from '../api.ts';
@@ -48,6 +49,7 @@ const argent = (v: number) => formater(Math.round(v * 100));
   <section class="document">
     <h1>Saisie assistée de facture</h1>
     <p>L'IA lit la facture et propose une écriture. Le code la contrôle avec les mêmes règles que la saisie manuelle. Rien ne s'inscrit sans votre accord.</p>
+    <AvisRelais />
     <div class="deux larges">
       <div>
         <h2>Texte de la facture</h2>

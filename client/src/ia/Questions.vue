@@ -5,6 +5,8 @@ import TableSource from '../composants/TableSource.vue';
 import ProvenanceIA from './ProvenanceIA.vue';
 import { ia } from './service.ts';
 import { EDITION } from '../api.ts';
+import { relais } from './relais.ts';
+import AvisRelais from './AvisRelais.vue';
 import { avertir } from '../boites.ts';
 import { montantsSansSource, QUESTIONS } from '../../../moteur/ia/questions.ts';
 import type { ReponseIA, ReponseQuestion } from '../../../moteur/ia/contrats.ts';
@@ -37,7 +39,8 @@ onMounted(() => { document.title = 'Questions à Logik | Logik'; });
       <button class="bouton principal" :disabled="enCours || !texte.trim()"><Icone nom="ia" />{{ enCours ? 'Recherche en cours…' : 'Demander' }}</button>
     </form>
     <div class="suggestions"><button v-for="q in QUESTIONS" :key="q.cle" type="button" class="bouton" :disabled="enCours" @click="poser(q.question)"><small>{{ q.metier }}</small>{{ q.question }}</button></div>
-    <p v-if="EDITION === 'web' && echanges.length === 0" class="aide">Sur ce site, ces six questions reçoivent une réponse calculée sur vos données de démonstration. L'édition locale, avec une clé, accepte n'importe quelle question.</p>
+    <AvisRelais />
+    <p v-if="EDITION === 'web' && !relais && echanges.length === 0" class="aide">Pour le moment, ces six questions reçoivent une réponse calculée sur vos données de démonstration.</p>
     <article v-for="e in echanges" :key="e.id" class="echange">
       <h2>{{ e.question }}</h2>
       <ProvenanceIA :reponse="e.reponse" />

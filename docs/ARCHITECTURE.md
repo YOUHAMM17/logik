@@ -46,7 +46,17 @@ Le contenu d'une facture est traité comme une donnée. Même si l'IA obéissait
 
 ### Choix du modèle
 
-`serveur/ia/client.ts` est le seul passage vers l'IA. Derrière, deux fournisseurs : Claude (`@anthropic-ai/sdk`) ou un modèle ouvert servi par Ollama (`serveur/ia/local.ts`). Aucun usage ne sait lequel répond. Les garde-fous ne dépendent donc pas de la qualité du modèle : un petit modèle qui se trompe est arrêté par les mêmes contrôles.
+`moteur/ia/demandes.ts` contient toutes les consignes, partagées par les deux éditions. Dans l'édition locale, `serveur/ia/client.ts` est le seul passage vers l'IA. Derrière, deux fournisseurs : Claude (`@anthropic-ai/sdk`) ou un modèle ouvert servi par Ollama (`serveur/ia/local.ts`). Aucun usage ne sait lequel répond. Les garde-fous ne dépendent donc pas de la qualité du modèle : un petit modèle qui se trompe est arrêté par les mêmes contrôles.
+
+### Relais de l'édition web
+
+`relais/` est un Worker Cloudflare qui appelle un modèle ouvert. Trois choix le protègent :
+
+- **Il n'est pas une porte ouverte vers un modèle.** Le site envoie une facture ou un billet, jamais une consigne ; les consignes sont dans le relais.
+- **Il ne voit pas la base.** Pour une question, le modèle demande une lecture et c'est la page qui l'exécute, avec les droits de la personne.
+- **Il ne peut rien coûter.** Le plan gratuit refuse les appels au-delà de l'allocation du jour, et chaque visiteur a une limite par minute.
+
+`client/public/relais.json` contient son adresse. Vide, le site reste en mode secours. Les tests de bout en bout la vident toujours : aucun n'appelle le vrai modèle.
 
 ## Centre QA
 

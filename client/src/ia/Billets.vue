@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import Icone from '../composants/Icone.vue';
 import ProvenanceIA from './ProvenanceIA.vue';
 import ListeControles from './ListeControles.vue';
+import AvisRelais from './AvisRelais.vue';
 import { ia } from './service.ts';
 import { appeler } from '../api.ts';
 import { avertir } from '../boites.ts';
@@ -42,6 +43,7 @@ onMounted(() => { document.title = 'Billets de soutien | Logik'; });
   <section class="document">
     <h1>Billets de soutien</h1>
     <p>L'IA lit le billet, propose une cause et prépare la réponse. Vous corrigez et vous envoyez. Un vrai défaut part à la QA sous forme de fiche d'essai.</p>
+    <AvisRelais />
     <div class="suggestions"><button v-for="b in BILLETS" :key="b.cle" type="button" class="bouton" :aria-pressed="choisi?.cle === b.cle" @click="choisir(b)"><small>{{ b.numero }}, version {{ b.version }}</small>{{ b.sujet }}</button></div>
     <div class="deux larges">
       <div>

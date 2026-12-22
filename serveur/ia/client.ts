@@ -2,9 +2,10 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
-import type { z } from 'zod';
+import { betaTool } from '@anthropic-ai/sdk/helpers/beta/json-schema';
+import { z } from 'zod';
 import type { ReponseIA } from '../../moteur/ia/contrats.ts';
+import type { Demande, DemandeOutils } from '../../moteur/ia/demandes.ts';
 import { config } from '../config.ts';
 import { ecrireJson, lireJson } from '../fichiers.ts';
 import { consulterLocal, demanderLocal } from './local.ts';
@@ -88,17 +89,6 @@ async function essayer<T>(d: Essai<T>): Promise<ReponseIA<T> | null> {
 
 const COMMUN = { max_tokens: 16_000, betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const };
 
-export interface Demande<T> {
-  usage: string;
-  schema: z.ZodType<T>;
-  consigne: string;
-  contenu: string;
-  effort: 'low' | 'medium' | 'high';
-  /** Contrôle supplémentaire : retourne la raison du refus, ou null si la réponse est recevable. */
-  valider?: (reponse: T) => string | null;
-  secours: () => T | null;
-}
-
 /** Une question, une réponse structurée selon un schéma. */
 export function demander<T>(d: Demande<T>): Promise<ReponseIA<T> | null> {
   return essayer({
@@ -119,14 +109,14 @@ export function demander<T>(d: Demande<T>): Promise<ReponseIA<T> | null> {
 const TOURS_MAX = 8;
 
 /** L'IA consulte les données par des outils en lecture seule, puis répond en texte. */
-export function consulter<T>(d: { usage: string; consigne: string; contenu: string; outils: BetaRunnableTool[]; conclure: (texte: string) => T; secours: Essai<T>['secours'] }): Promise<ReponseIA<T> | null> {
+export function consulter<T>(d: DemandeOutils<T>): Promise<ReponseIA<T> | null> {
   return essayer({
     usage: d.usage, empreinte: [d.contenu], rejouer: false, secours: d.secours,
     async appeler() {
       if (local) { const { texte, ...l } = await consulterLocal({ ...d, toursMax: TOURS_MAX }); return { ...l, donnees: d.conclure(texte) }; }
       const boucle = claude().beta.messages.toolRunner({
         ...COMMUN, model: config.modele, system: d.consigne, messages: [{ role: 'user', content: d.contenu }],
-        output_config: { effort: 'medium' }, tools: d.outils, max_iterations: TOURS_MAX,
+        output_config: { effort: 'medium' }, tools: d.outils.map((o) => betaTool({ name: o.name, description: o.description, inputSchema: z.toJSONSchema(o.entree) as never, run: (p) => o.executer(p) })), max_iterations: TOURS_MAX,
       });
       const usages: Usage[] = [];
       for await (const tour of boucle) usages.push(tour.usage);

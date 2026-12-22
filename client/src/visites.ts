@@ -60,7 +60,7 @@ export const VISITES: Visite[] = [
       { route: '/page/methode', cible: '.chiffres', titre: 'Les chiffres', texte: "Ils sont comptés par un script à chaque version, tests compris." },
       { route: '/page/centreQA', cible: '.executions', titre: 'Un échec exploitable', texte: "« Taux de TVQ erroné » est une vraie régression. Le rapport donne la valeur attendue, la valeur reçue et l'écran au moment de l'échec." },
       { route: '/grille/audit', cible: '.defilement', titre: "Un audit qu'on ne peut pas oublier", texte: "Il est déduit en comparant les données avant et après chaque action. Une nouvelle fonction y apparaît d'elle-même, et chacun n'y voit que ce que son profil permet." },
-      { route: '/page/journalIA', titre: 'Chaque appel est tracé', texte: `Modèle, durée, jetons et coût estimé.${EDITION === 'web' ? " Ce site public n'appelle aucune IA, car une clé n'a rien à faire dans un navigateur." : ''}` },
+      { route: '/page/journalIA', titre: 'Chaque appel est tracé', texte: 'Modèle, durée, jetons et coût estimé, sans le contenu des demandes.' },
       { route: '/page/methode', titre: 'La suite', texte: "Le code est public. Le fichier CLAUDE.md contient les règles données à l'agent, et docs/SUITE.md les prochains ajouts." },
     ],
   },
