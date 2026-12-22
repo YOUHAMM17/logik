@@ -1,28 +1,4 @@
-import type { Controle, FicheEssai, TestGenere } from './contrats.ts';
-
-/** Fiches d'essai fictives, dans l'esprit d'un tour de roue : ce que l'équipe exécute à la main à chaque version. */
-export const FICHES: FicheEssai[] = [
-  {
-    id: 'CAP-01', pgm: '30.10.101', titre: 'Créer un fournisseur', priorite: 'P1', preconditions: 'Profil administrateur, environnement Acceptation.',
-    etapes: ['Ouvrir Comptes à payer, Fournisseurs', 'Ajouter un fournisseur avec un code unique et un nom', 'Enregistrer', 'Rechercher le fournisseur par son nom'],
-    resultat: 'La fenêtre se ferme sans avertissement et le fournisseur apparaît dans la grille.',
-  },
-  {
-    id: 'CAP-02', pgm: '30.10.101', titre: 'Refuser un numéro de TPS invalide', priorite: 'P2', preconditions: 'Profil administrateur.',
-    etapes: ['Ouvrir Comptes à payer, Fournisseurs', 'Ajouter un fournisseur avec code et nom', 'Saisir « 123 » comme numéro de TPS', 'Enregistrer'],
-    resultat: "L'avertissement 9030 s'affiche et le fournisseur n'est pas créé.",
-  },
-  {
-    id: 'GL-01', pgm: '10.20.201', titre: 'Refuser une transaction non balancée', priorite: 'P1', preconditions: 'Période courante ouverte.',
-    etapes: ['Ouvrir Grand Livre, Transactions au GL', 'Ajouter une transaction avec un débit de 100,00 et un crédit de 90,00', 'Enregistrer'],
-    resultat: "L'avertissement 9007 indique un solde de 10,00.",
-  },
-  {
-    id: 'CAR-01', pgm: '20.10.101', titre: 'Détruire un client sans transaction', priorite: 'P2', preconditions: 'Profil administrateur.',
-    etapes: ['Ouvrir Comptes à recevoir, Clients', 'Ajouter un client avec un code unique', 'Le rechercher et le sélectionner', 'Cliquer sur Détruire et confirmer'],
-    resultat: "Le client disparaît de la grille, même avec le statut « Tous ».",
-  },
-];
+import type { Controle, TestGenere } from './contrats.ts';
 
 const ENTETE = "import { codeUnique, expect, test } from '../aides/index.ts';\n\n";
 

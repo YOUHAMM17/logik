@@ -23,7 +23,10 @@ Le moteur est une fonction pure de l'état : il reçoit les données, l'heure et
 4. **Une action réussit au complet ou ne change rien.** `Hote` travaille sur une copie de l'état.
 5. **L'accès est vérifié par le moteur**, pas seulement par le menu.
 6. **Une fenêtre n'écrit que là où elle l'affiche.** Chaque onglet a sa session ; si la compagnie a changé ailleurs, le moteur refuse.
-7. **Chaque message porte un numéro stable** (série 9000), sur lequel les tests s'appuient.
+7. **Une facture de 5 000,00 $ ou plus exige deux personnes.** Celle qui l'a saisie ne peut pas l'approuver, même administratrice.
+8. **Une période ne se ferme que si les contrôles bloquants passent**, qu'on parte de l'assistant ou de la fiche de la période.
+9. **La piste d'audit est déduite, pas déclarée.** `executer()` compare les données avant et après chaque action : une nouvelle fonction ne peut pas oublier de s'y inscrire. On n'y lit pas les gestes faits dans un écran auquel on n'a pas accès.
+10. **Chaque message porte un numéro stable** (série 9000), sur lequel les tests s'appuient.
 
 ## Place de l'IA
 
@@ -32,6 +35,9 @@ Le moteur est une fonction pure de l'état : il reçoit les données, l'heure et
 | Saisie | Recalcule taxes et total, vérifie comptes et doublons | Lit le texte | Un montant absent du texte est signalé ; enregistrer exige alors une confirmation |
 | Écarts | Compare comptes, colonnes et transactions | Explique | Transaction inexistante citée : réponse écartée |
 | Tri | Recueille les preuves, applique des règles | Donne un second avis | Le nom de la panne n'est jamais transmis |
+| Questions | Offre trois outils en lecture seule, calcule sommes et regroupements | Choisit les outils et rédige | Droits de la personne appliqués ; montant absent des tableaux signalé |
+| Billets | Vérifie l'écran et le message cités, repère une promesse de délai | Classe, explique, rédige | Le soutien relit et envoie lui-même |
+| Bilan de campagne | Calcule le verdict et les chiffres | Raconte | Le titre et le verdict ne viennent jamais de l'IA |
 | Tests | Contrôle imports, appels, assertions, syntaxe | Rédige | Relecture humaine obligatoire avant exécution |
 
 Le contrôle statique des tests générés écarte les erreurs courantes. Ce n'est pas un bac à sable : un test approuvé s'exécute avec les droits de la personne qui l'a approuvé.
@@ -43,6 +49,16 @@ Le contenu d'une facture est traité comme une donnée. Même si l'IA obéissait
 `serveur/qa.ts` lance Playwright dans un processus séparé. `playwright.config.ts` démarre alors une copie de Logik sur un port libre, avec une base neuve, une date figée au 15 décembre 2026 et la panne choisie. La démonstration en cours n'est jamais touchée.
 
 En cas d'échec, `tests/e2e/aides/preuves.ts` recueille l'adresse, l'avertissement affiché, les réponses HTTP, les boutons visibles et les écrans refusés. Ces preuves alimentent `moteur/ia/triage.ts`.
+
+## Tour de roue
+
+`moteur/fiches.ts` contient le catalogue des essais. Chaque fiche automatisée cite le titre exact de ses tests Playwright, et un test unitaire vérifie que ces titres existent. `moteur/campagne.ts` verse un passage du Centre QA dans la campagne :
+
+- une régression probable met la fiche en échec ; une session expirée ou un environnement en panne la bloque seulement ;
+- le constat d'un testeur n'est jamais remplacé par celui d'une machine ;
+- une exécution ne vaut que pour la version de Logik qu'elle a testée, et tous les tests d'une fiche doivent avoir tourné ;
+- le versement est réservé à l'administrateur, et l'édition locale lit le rapport sur son disque plutôt que d'accepter un contenu envoyé ;
+- l'avis est « prêt » si toutes les fiches P1 sont réussies et qu'aucune fiche n'est en échec.
 
 ## Sécurité de l'édition locale
 

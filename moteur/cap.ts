@@ -76,7 +76,15 @@ export function preparerFacture({ d, ctx }: Pick<Portee, 'd' | 'ctx'>, p: Saisie
   return { fournisseur, lignes, taxes, calcul };
 }
 
+/** À partir de ce montant, une deuxième personne doit approuver la facture avant son paiement. */
+export const SEUIL_APPROBATION = 500_000;
+
 export function enregistrerFacture(portee: Portee, p: SaisieFactureCap): FactureCap {
+  return inscrireFacture(portee, p, null);
+}
+
+/** « approuveePar » sert aux données de départ : une facture ancienne a déjà reçu son approbation. */
+export function inscrireFacture(portee: Portee, p: SaisieFactureCap, approuveePar: string | null): FactureCap {
   const { d } = portee;
   const { fournisseur, lignes, taxes, calcul } = preparerFacture(portee, p);
   const no = d.prochainNo.factureCap;
@@ -106,7 +114,9 @@ export function enregistrerFacture(portee: Portee, p: SaisieFactureCap): Facture
     no, fournisseur: fournisseur.code, noFacture: p.noFacture.trim(), date: p.date,
     dateDue: p.dateDue || ajouterJours(p.date, jours), periode: t.periode, terme, taxes,
     commentaire: p.commentaire ?? '', lignes, sousTotal: calcul.sousTotal, tps: calcul.tps, tvq: calcul.tvq,
-    total: calcul.total, solde: calcul.total, statut: 'À payer', transaction: t.no,
+    total: calcul.total, solde: calcul.total, transaction: t.no, creePar: portee.session.utilisateur,
+    statut: Math.abs(calcul.total) >= SEUIL_APPROBATION && !approuveePar ? 'À approuver' : 'À payer',
+    ...(approuveePar && Math.abs(calcul.total) >= SEUIL_APPROBATION ? { approbation: { par: approuveePar, date: p.date } } : {}),
   };
   d.facturesCap.push(facture);
   return facture;
@@ -115,11 +125,35 @@ export function enregistrerFacture(portee: Portee, p: SaisieFactureCap): Facture
 export function annulerFacture(portee: Portee, p: { no: number }): FactureCap {
   const f = portee.d.facturesCap.find((x) => x.no === p.no);
   if (!f) throw erreur('INTROUVABLE');
-  if (f.statut === 'Annulée') throw erreur('DEJA_ANNULE', `La facture ${f.noFacture}`);
+  if (f.statut === 'Annulée') throw erreur('DEJA_ANNULE', `la facture ${f.noFacture}`);
   if (f.solde !== f.total) throw erreur('FACTURE_PAYEE', f.noFacture);
   renverser(portee, f.transaction, `Annulation - facture ${f.noFacture}`);
   f.statut = 'Annulée';
   f.solde = 0;
+  return f;
+}
+
+function exigerApprouvable({ d, session }: Portee, no: number): FactureCap {
+  const f = d.facturesCap.find((x) => x.no === no);
+  if (!f) throw erreur('INTROUVABLE');
+  if (f.statut !== 'À approuver') throw erreur('NON_APPROUVABLE', f.noFacture);
+  if (f.creePar === session.utilisateur) throw erreur('SEPARATION');
+  return f;
+}
+
+export function approuverFacture(portee: Portee, p: { no: number }): FactureCap {
+  const f = exigerApprouvable(portee, p.no);
+  f.statut = 'À payer';
+  f.approbation = { par: portee.session.utilisateur, date: portee.ctx.aujourdhui };
+  return f;
+}
+
+/** Refuser annule la facture par écriture inverse et garde le motif. */
+export function refuserFacture(portee: Portee, p: { no: number; motif: string }): FactureCap {
+  const f = exigerApprouvable(portee, p.no);
+  if (!p.motif.trim()) throw erreur('VIDE', 'Motif du refus');
+  renverser(portee, f.transaction, `Refus - facture ${f.noFacture}`);
+  Object.assign(f, { statut: 'Annulée', solde: 0, motifRefus: p.motif.trim() });
   return f;
 }
 
@@ -160,7 +194,7 @@ export function annulerDecaissement(portee: Portee, p: { no: number }) {
   const { d } = portee;
   const x = d.decaissements.find((e) => e.no === p.no);
   if (!x) throw erreur('INTROUVABLE');
-  if (x.annule) throw erreur('DEJA_ANNULE', `Le paiement ${x.noPaiement}`);
+  if (x.annule) throw erreur('DEJA_ANNULE', `le paiement ${x.noPaiement}`);
   renverser(portee, x.transaction, `Annulation - paiement ${x.noPaiement}`);
   x.annule = true;
   for (const { no, montant } of x.factures) {

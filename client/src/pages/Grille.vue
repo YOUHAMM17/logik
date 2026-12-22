@@ -24,6 +24,7 @@ const cleReglages = `logik.grille.${props.grille}`;
 
 const TAILLES: Record<string, [number, number]> = {
   compte: [560, 440], periode: [460, 300], budget: [520, 320], utilisateur: [760, 640], decaissement: [820, 520], encaissement: [900, 620],
+  employe: [600, 420], paie: [980, 520], audit: [900, 640],
 };
 
 const colonnes = computed(() => donnees.value?.colonnes.filter((c) => !cachees.value.includes(c.cle)) ?? []);
@@ -168,6 +169,7 @@ onBeforeUnmount(() => arreter());
         <label v-for="s in (['actif', 'inactif', 'tous'] as const)" :key="s"><input v-model="statut" type="radio" name="statut" :value="s" @change="charger" /> {{ s[0]!.toUpperCase() + s.slice(1) }}</label>
       </fieldset>
       <span v-if="donnees.lignes.some((l) => l.alerte)" class="legende">En rouge : {{ grille === 'encaissements' ? 'montant non distribué' : 'en retard de plus de 30 jours' }}</span>
+      <span v-if="donnees.note">{{ donnees.note }}.</span>
       <b role="status">{{ donnees.lignes.length }} élément(s) trouvé(s)</b>
     </footer>
   </section>

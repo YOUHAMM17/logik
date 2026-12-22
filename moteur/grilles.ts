@@ -1,14 +1,16 @@
-import type { DonneesCompagnie, Etat, FactureCap, FactureCar } from './types.ts';
+import type { DonneesCompagnie, Etat, FactureCap, FactureCar, Role } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { joursEntre } from './dates.ts';
 import { formater } from './montants.ts';
+import { trouverEcran } from './menus.ts';
+import { CONSERVES } from './audit.ts';
 
 export type TypeColonne = 'texte' | 'montant' | 'date' | 'nombre' | 'icone';
 export interface ColonneGrille { cle: string; titre: string; type: TypeColonne; largeur: number }
 export type Cellule = string | number;
 export interface LigneGrille { cle: string; valeurs: Record<string, Cellule>; alerte?: boolean }
-export type Operateur = 'CONTIENT' | '=' | 'COMMENCE PAR' | '>=' | '<=';
-export const OPERATEURS: Operateur[] = ['CONTIENT', '=', 'COMMENCE PAR', '>=', '<='];
+export type Operateur = 'CONTIENT' | '=' | 'DIFFÉRENT DE' | 'COMMENCE PAR' | '>=' | '<=';
+export const OPERATEURS: Operateur[] = ['CONTIENT', '=', 'DIFFÉRENT DE', 'COMMENCE PAR', '>=', '<='];
 export interface Filtre { champ: string; operateur: Operateur; valeur: string }
 
 interface DefinitionGrille {
@@ -23,10 +25,14 @@ interface DefinitionGrille {
   fiche?: string;
   creation?: boolean;
   suppression?: 'detruire' | 'annuler';
+  /** Rappel affiché au bas de la grille. */
+  note?: string;
   lignes: (d: DonneesCompagnie, etat: Etat, aujourdhui: string) => (LigneGrille & { actif?: boolean })[];
 }
 
 const c = (cle: string, titre: string, type: TypeColonne = 'texte', largeur = 140): ColonneGrille => ({ cle, titre, type, largeur });
+export const ROLES: Record<Role, string> = { admin: 'Administrateur', gestionnaire: 'Gestionnaire', commis: 'Commis' };
+export const horodater = (ms: number) => new Date(ms).toLocaleString('fr-CA', { dateStyle: 'short', timeStyle: 'medium' });
 const oui = (b: boolean) => (b ? 'Oui' : '');
 const nomFournisseur = (d: DonneesCompagnie, code: string) => d.fournisseurs.find((f) => f.code === code)?.nom ?? code;
 const nomClient = (d: DonneesCompagnie, code: string) => d.clients.find((f) => f.code === code)?.nom ?? code;
@@ -78,7 +84,7 @@ export const GRILLES: Record<string, DefinitionGrille> = {
     titre: 'Factures', pgm: '30.20.201', tri: ['date', 'desc'], filtre: 'noFacture', fiche: 'factureCap', creation: true, suppression: 'annuler',
     colonnes: [c('date', 'Date', 'date', 105), c('periode', 'Année-Période', 'texte', 115), c('no', 'No Transaction', 'nombre', 110), c('nom', 'Nom', 'texte', 240),
       c('fournisseur', 'No fournisseur', 'texte', 120), c('noFacture', 'No facture', 'texte', 130), c('dateDue', 'Date due', 'date', 105),
-      c('total', 'Montant total', 'montant', 125), c('solde', 'Solde', 'montant', 115), c('statut', 'Statut', 'texte', 90)],
+      c('total', 'Montant total', 'montant', 125), c('solde', 'Solde', 'montant', 115), c('statut', 'Statut', 'texte', 100)],
     lignes: (d, _e, jour) => d.facturesCap.map((x) => ({ cle: String(x.no), alerte: enRetard(x, jour), valeurs: {
       date: x.date, periode: x.periode, no: x.no, nom: nomFournisseur(d, x.fournisseur), fournisseur: x.fournisseur, noFacture: x.noFacture,
       dateDue: x.dateDue, total: x.total, solde: x.solde, statut: x.statut,
@@ -119,11 +125,30 @@ export const GRILLES: Record<string, DefinitionGrille> = {
       } };
     }),
   },
+  employes: {
+    titre: 'Employés', pgm: '50.10.101', tri: ['code', 'asc'], filtre: 'nom', statut: true, fiche: 'employe', creation: true, suppression: 'detruire',
+    colonnes: [c('code', 'No employé', 'texte', 110), c('nom', 'Nom', 'texte', 260), c('poste', 'Poste', 'texte', 240), c('taux', 'Taux horaire', 'montant', 120), c('embauche', "Date d'embauche", 'date', 140)],
+    lignes: (d) => d.employes.map((x) => ({ cle: x.code, actif: x.actif, valeurs: { code: x.code, nom: x.nom, poste: x.poste, taux: x.taux, embauche: x.embauche } })),
+  },
+  paies: {
+    titre: 'Paies', pgm: '50.20.202', tri: ['no', 'desc'], filtre: 'periode', fiche: 'paie', suppression: 'annuler',
+    colonnes: [c('no', 'No paie', 'nombre', 90), c('date', 'Date', 'date', 110), c('periode', 'Année-Période', 'texte', 120), c('employes', 'Employés', 'nombre', 100),
+      c('brut', 'Brut', 'montant', 130), c('retenues', 'Retenues', 'montant', 130), c('net', 'Net', 'montant', 130), c('annulee', 'Annulé', 'texte', 90)],
+    lignes: (d) => d.paies.map((x) => ({ cle: String(x.no), valeurs: { no: x.no, date: x.date, periode: x.periode, employes: x.lignes.length, brut: x.brut, retenues: x.retenues, net: x.net, annulee: oui(x.annulee) } })),
+  },
+  audit: {
+    titre: "Piste d'audit", pgm: '80.30.370', tri: ['no', 'desc'], filtre: 'objets', fiche: 'audit', note: `Les ${CONSERVES} dernières actions sont conservées`,
+    colonnes: [c('no', '#', 'nombre', 70), c('quand', 'Date et heure', 'texte', 160), c('utilisateur', 'Utilisateur', 'texte', 120), c('ecran', 'Écran', 'texte', 220), c('genre', 'Nature', 'texte', 120), c('objets', 'Enregistrements touchés', 'texte', 420)],
+    lignes: (d) => d.audit.map((x) => ({ cle: String(x.no), valeurs: {
+      no: x.no, quand: horodater(x.quand), utilisateur: x.utilisateur, ecran: trouverEcran(x.pgm)?.element.libelle ?? x.pgm,
+      genre: x.nature, objets: x.changements.map((k) => `${k.objet} ${k.cle}`).join(', '),
+    } })),
+  },
   utilisateurs: {
     titre: 'Utilisateurs', pgm: '80.10.162', tri: ['code', 'asc'], filtre: 'nom', statut: true, fiche: 'utilisateur',
     colonnes: [c('code', 'Code utilisateur', 'texte', 140), c('nom', 'Nom', 'texte', 280), c('role', 'Profil', 'texte', 160), c('restrictions', 'Écrans restreints', 'nombre', 140)],
     lignes: (_d, e) => e.utilisateurs.map((x) => ({ cle: x.code, actif: x.actif, valeurs: {
-      code: x.code, nom: x.nom, role: x.role === 'admin' ? 'Administrateur' : 'Commis', restrictions: x.restrictions.length,
+      code: x.code, nom: x.nom, role: ROLES[x.role], restrictions: x.restrictions.length,
     } })),
   },
 };
@@ -140,6 +165,7 @@ const normaliser = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLo
 function correspond(valeur: Cellule, type: TypeColonne, f: Filtre): boolean {
   const cherche = f.valeur.trim();
   if (!cherche) return true;
+  if (f.operateur === 'DIFFÉRENT DE') return !correspond(valeur, type, { ...f, operateur: '=' });
   if (type === 'montant' || type === 'nombre') {
     const nombre = Number(cherche.replace(/[\s\u00a0]/g, '').replace(',', '.'));
     const reel = type === 'montant' ? Number(valeur) / 100 : Number(valeur);
@@ -182,6 +208,6 @@ export function lireGrille(d: DonneesCompagnie, etat: Etat, aujourdhui: string, 
   });
   return {
     titre: def.titre, pgm: def.pgm, colonnes: def.colonnes, tri, filtreDefaut: def.filtre, avecStatut: def.statut ?? false,
-    fiche: def.fiche ?? null, creation: def.creation ?? false, suppression: def.suppression ?? null, lignes,
+    fiche: def.fiche ?? null, creation: def.creation ?? false, suppression: def.suppression ?? null, note: def.note ?? null, lignes,
   };
 }

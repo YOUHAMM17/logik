@@ -20,6 +20,8 @@ const decisions = [
   ["Le code trouve, l'IA explique", "Les écarts entre environnements sont calculés, jamais devinés. Une explication qui cite une transaction inexistante est écartée."],
   ['Le tri ne connaît pas la panne', "Le nom de la panne simulée n'est jamais transmis aux règles ni à l'IA. Un test le vérifie."],
   ['On dit toujours d\'où vient une réponse', "Direct, enregistré ou secours : la mention est affichée au-dessus de chaque résultat."],
+  ["L'IA lit avec vos droits", "Une question posée à Logik passe par la même vérification d'accès qu'un clic. Un montant de la réponse qui n'est dans aucun tableau consulté est signalé."],
+  ["L'audit ne dépend de personne", "La piste d'audit est déduite en comparant les données avant et après chaque action. Un oubli de programmation ne peut pas la contourner."],
   ['Un seul moteur, deux éditions', "Les mêmes règles comptables tournent dans le navigateur et sur le serveur local. Les mêmes tests valident les deux."],
 ];
 </script>
@@ -31,12 +33,13 @@ const decisions = [
     <dl class="chiffres"><div v-for="c in chiffres" :key="c.nom"><dd>{{ c.valeur }}</dd><dt>{{ c.nom }}</dt></div></dl>
     <h2>Qui fait quoi</h2>
     <dl class="fiche-lue espace"><template v-for="r in roles" :key="r.qui"><dt>{{ r.qui }}</dt><dd>{{ r.quoi }}</dd></template></dl>
-    <h2>Cinq décisions de conception</h2>
+    <h2>Sept décisions de conception</h2>
     <ol class="decisions"><li v-for="[titre, texte] in decisions" :key="titre"><b>{{ titre }}.</b> {{ texte }}</li></ol>
     <h2>Limites connues</h2>
     <ul class="decisions">
       <li>Les éléments grisés des menus sont là pour la fidélité ; ils ne sont pas programmés.</li>
-      <li>Les taux de récupération des taxes sont fictifs.</li>
+      <li>Les taux de récupération des taxes et les taux de retenue de la paie sont fictifs.</li>
+      <li>La piste d'audit conserve les 300 dernières actions.</li>
       <li>Il n'y a pas de vraie authentification : les profils servent à la démonstration.</li>
       <li>Un encaissement non distribué ne peut pas être appliqué plus tard : il faut l'annuler et le ressaisir.</li>
       <li>Logik n'est pas conçu pour de vraies données comptables.</li>

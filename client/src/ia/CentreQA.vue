@@ -6,6 +6,7 @@ import { ia, qa, type EtatQA } from './service.ts';
 import { EDITION } from '../api.ts';
 import { avertir } from '../boites.ts';
 import { LIBELLES_CATEGORIE, type RapportQA, type ReponseIA, type Triage } from '../../../moteur/ia/contrats.ts';
+import { compter } from '../../../moteur/texte.ts';
 import { PANNES } from '../../../moteur/ia/pannes.ts';
 
 const rapports = ref<RapportQA[]>([]);
@@ -63,7 +64,7 @@ onBeforeUnmount(() => clearTimeout(minuterie));
 
     <div class="executions" role="tablist" aria-label="Exécutions">
       <button v-for="r in rapports" :key="r.id" role="tab" :aria-selected="r.id === choisi" @click="choisir(r.id)">
-        <b>{{ libellePanne(r.panneSimulee) }}</b><span :class="r.echecs.length ? 'erreur' : 'succes'">{{ r.echecs.length ? `${r.echecs.length} échec(s)` : 'Tout est vert' }}</span><small>{{ new Date(r.date).toLocaleString('fr-CA', { dateStyle: 'short', timeStyle: 'short' }) }}</small>
+        <b>{{ libellePanne(r.panneSimulee) }}</b><span :class="r.echecs.length ? 'erreur' : 'succes'">{{ r.echecs.length ? compter(r.echecs.length, 'échec') : 'Tout est vert' }}</span><small>{{ new Date(r.date).toLocaleString('fr-CA', { dateStyle: 'short', timeStyle: 'short' }) }}</small>
       </button>
     </div>
     <p v-if="rapports.length === 0" class="vide">Aucune exécution pour le moment. Lancez la suite pour voir un premier rapport.</p>

@@ -26,7 +26,7 @@ export const MODULES: Module[] = [
       ] },
       { titre: 'Transactions', elements: [
         g('10.20.201', 'Transactions au GL', 'transactions'), x('10.20.203', 'Transactions récurrentes'), 'filet',
-        x('10.20.210', 'Conciliation bancaire'), x('10.20.220', 'Fin de période'),
+        x('10.20.210', 'Conciliation bancaire'), p('10.20.220', 'Fin de période', 'finPeriode'),
       ] },
       { titre: 'Rapports', elements: [
         r('10.30.301', 'Plan comptable', 'planComptable'), r('10.30.302', 'Journal GL', 'journalGL'), r('10.30.303', 'Bilan', 'bilan'),
@@ -36,7 +36,7 @@ export const MODULES: Module[] = [
       ] },
       { titre: 'Utilitaires', elements: [
         x('10.50.501', 'Configuration - Groupes de taxes'), x('10.50.502', 'Recherche'), x('10.50.503', "Solde d'ouverture"), 'filet',
-        x('10.50.510', "Régularisations de fin d'année"), x('10.50.511', 'Vérification des auxiliaires'),
+        x('10.50.510', "Régularisations de fin d'année"), r('10.50.511', 'Vérification des auxiliaires', 'auxiliaires'),
       ] },
     ],
   },
@@ -53,8 +53,8 @@ export const MODULES: Module[] = [
         x('20.20.210', 'Paiements directs TEF (Clients)'), x('20.20.211', 'Impression de factures'), 'filet', x('20.20.220', 'Fin de période'),
       ] },
       { titre: 'Rapports', elements: [
-        r('20.30.301', 'Journal des ventes', 'journalVentes'), x('20.30.302', 'Journal des encaissements'), x('20.30.303', 'États de compte'),
-        r('20.30.304', 'Âge des comptes à recevoir', 'ageRecevoir'), x('20.30.305', 'Historique des clients'), x('20.30.306', 'Liste des clients'),
+        r('20.30.301', 'Journal des ventes', 'journalVentes'), r('20.30.302', 'Journal des encaissements', 'journalEncaissements'), r('20.30.303', 'États de compte', 'etatsCompte'),
+        r('20.30.304', 'Âge des comptes à recevoir', 'ageRecevoir'), r('20.30.305', 'Historique des clients', 'historiqueClients'), r('20.30.306', 'Liste des clients', 'listeClients'),
       ] },
       { titre: 'Utilitaires', elements: [
         x('20.50.501', 'Copies de factures'), x('20.50.502', "Calcul des frais d'intérêts"), 'filet', x('20.50.510', 'Gabarits de factures récurrentes'),
@@ -70,13 +70,13 @@ export const MODULES: Module[] = [
         g('30.10.108', 'Termes de paiement', 'termes'), x('30.10.181', 'Type de fournisseur'),
       ] },
       { titre: 'Transactions', elements: [
-        g('30.20.201', 'Factures', 'facturesCap'), x('30.20.202', 'Approbation des factures'), p('30.20.203', 'Paiements en lot', 'paiementsLot'),
+        g('30.20.201', 'Factures', 'facturesCap'), p('30.20.202', 'Approbation des factures', 'approbations'), p('30.20.203', 'Paiements en lot', 'paiementsLot'),
         x('30.20.204', 'Paiements préautorisés TEF (Fournisseurs)'), g('30.20.205', 'Décaissements', 'decaissements'), 'filet',
         x('30.20.210', 'Impression de chèques'), x('30.20.211', 'Ajustements'), 'filet', x('30.20.220', 'Fin de période'),
       ] },
       { titre: 'Rapports', elements: [
-        r('30.30.301', 'Journal des achats', 'journalAchats'), x('30.30.302', 'Journal des décaissements'), r('30.30.303', 'Âge des comptes à payer', 'agePayer'),
-        x('30.30.304', 'Historique des fournisseurs'), x('30.30.305', 'Historique des chèques'), x('30.30.306', 'Liste des fournisseurs'),
+        r('30.30.301', 'Journal des achats', 'journalAchats'), r('30.30.302', 'Journal des décaissements', 'journalDecaissements'), r('30.30.303', 'Âge des comptes à payer', 'agePayer'),
+        r('30.30.304', 'Historique des fournisseurs', 'historiqueFournisseurs'), x('30.30.305', 'Historique des chèques'), x('30.30.306', 'Liste des fournisseurs'),
       ] },
       { titre: 'Utilitaires', elements: [
         x('30.50.501', 'Approuver TEF'), 'filet', x('30.50.502', 'Paiement suspendu'), x('30.50.503', 'Annulation de chèques'), 'filet',
@@ -84,7 +84,15 @@ export const MODULES: Module[] = [
       ] },
     ],
   },
-  { cle: 'paie', id: 6, libelle: 'Paie', icone: 'paie', colonnes: [] },
+  {
+    cle: 'paie', id: 6, libelle: 'Paie', icone: 'paie',
+    colonnes: [
+      { titre: 'Maintenance', elements: [g('50.10.101', 'Employés', 'employes'), x('50.10.102', 'Échelles'), 'filet', x('50.10.110', 'Contrôle de la paie')] },
+      { titre: 'Transactions', elements: [p('50.20.201', 'Traitement de la paie', 'traitementPaie'), g('50.20.202', 'Paies', 'paies'), 'filet', x('50.20.210', 'Mouvements')] },
+      { titre: 'Rapports', elements: [r('50.30.301', 'Journal des salaires', 'journalSalaires'), x('50.30.303', 'Journal de remises')] },
+      { titre: 'Utilitaires', elements: [x('50.50.501', "Relevés d'emploi"), x('50.50.502', "Feuillets de fin d'année")] },
+    ],
+  },
   { cle: 'rh', id: 7, libelle: 'RH', icone: 'rh', colonnes: [] },
   { cle: 'transfert', id: 8, libelle: 'Transfert', icone: 'transfert', colonnes: [] },
   {
@@ -95,7 +103,7 @@ export const MODULES: Module[] = [
         x('80.10.187', 'Configuration'), x('80.10.189', 'Préférences'),
       ] },
       { titre: 'Transactions', elements: [x('80.20.201', 'MAJ des périodes'), x('80.20.282', 'Copie inter compagnie')] },
-      { titre: 'Rapports', elements: [x('80.30.361', 'Accès aux usagers')] },
+      { titre: 'Rapports', elements: [g('80.30.370', "Piste d'audit", 'audit'), x('80.30.361', 'Accès aux usagers')] },
       { titre: 'Utilitaires', elements: [p('80.50.501', 'Réinitialiser les données', 'reinitialiser')] },
     ],
   },
@@ -103,13 +111,13 @@ export const MODULES: Module[] = [
     cle: 'ia', id: 20, libelle: 'Logik IA', icone: 'ia',
     colonnes: [
       { titre: 'Assistants', elements: [
-        p('90.10.101', 'Saisie assistée de facture', 'saisieIA'), p('90.10.102', "Comparaison d'environnements", 'comparaison'),
+        p('90.10.103', 'Questions à Logik', 'questions'), p('90.10.101', 'Saisie assistée de facture', 'saisieIA'), p('90.10.102', "Comparaison d'environnements", 'comparaison'), p('90.10.104', 'Billets de soutien', 'billets'),
       ] },
       { titre: 'Qualité', elements: [
-        p('90.20.201', 'Centre QA', 'centreQA'), p('90.20.202', 'Générateur de tests', 'generateur'),
+        p('90.20.203', 'Tour de roue', 'campagne'), p('90.20.201', 'Centre QA', 'centreQA'), p('90.20.202', 'Générateur de tests', 'generateur'),
       ] },
       { titre: 'Coulisses', elements: [
-        p('90.30.301', 'Comment Logik a été construit', 'methode'), p('90.30.302', 'Journal des appels IA', 'journalIA'),
+        p('90.30.303', 'Visites guidées', 'visites'), p('90.30.301', 'Comment Logik a été construit', 'methode'), p('90.30.302', 'Journal des appels IA', 'journalIA'),
       ] },
     ],
   },
@@ -125,4 +133,10 @@ export function trouverEcran(pgm: string): { module: Module; element: ElementMen
     if (element) return { module, element };
   }
   return null;
+}
+
+/** Code de l'écran qui correspond à une adresse, par exemple « /grille/clients ». */
+export function pgmDe(chemin: string): string | null {
+  const [, type, cle] = chemin.split('/');
+  return MODULES.flatMap(elementsDe).find((e) => e.ecran?.type === type && e.ecran?.cle === cle)?.pgm ?? null;
 }

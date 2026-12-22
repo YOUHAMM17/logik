@@ -2,10 +2,12 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Icone from '../composants/Icone.vue';
+import BulleVisite from '../composants/BulleVisite.vue';
 import { MODULES } from '../../../moteur/menus.ts';
 import { appeler, jeton } from '../api.ts';
 import { chargerContexte, contexte } from '../session.ts';
 import { avertir, informer } from '../boites.ts';
+import { enVisite } from '../visites.ts';
 import type { NomIcone } from '../icones.ts';
 
 const route = useRoute();
@@ -46,6 +48,7 @@ async function changerCompagnie(e: Event): Promise<void> {
 }
 
 async function quitter(): Promise<void> {
+  enVisite.value = null;
   await appeler('session.fermer', {}).catch(() => undefined);
   jeton.ecrire(null);
   contexte.value = null;
@@ -81,5 +84,6 @@ async function quitter(): Promise<void> {
       <span>Prototype Logik {{ contexte.version }}, données fictives</span>
       <b>{{ environnement }}</b>
     </footer>
+    <BulleVisite />
   </div>
 </template>

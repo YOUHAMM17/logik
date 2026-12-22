@@ -2,6 +2,8 @@ import type { DonneesCompagnie, FactureCap, FactureCar } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { joursEntre, libellePeriode } from './dates.ts';
 import { CONTROLE, estDebiteur } from './ecritures.ts';
+import { compter } from './texte.ts';
+import { nonDistribues, verifierAuxiliaires } from './periode.ts';
 
 export interface Criteres {
   dePeriode: string;
@@ -141,14 +143,6 @@ function age(factures: (FactureCap | FactureCar)[], tiers: (f: FactureCap | Fact
   lignes.push({ genre: 'total', valeurs: ['', 'TOTAL', ...totaux] });
   return lignes;
 }
-function nonDistribues(d: DonneesCompagnie): Map<string, number> {
-  const parClient = new Map<string, number>();
-  for (const e of d.encaissements) {
-    const reste = e.annule ? 0 : e.montant - somme(e.factures, (f) => f.montant);
-    if (reste) parClient.set(e.client, (parClient.get(e.client) ?? 0) + reste);
-  }
-  return parClient;
-}
 const COLONNES_AGE = (code: string) => [T(code), T('Nom'), M('Courant'), M('1 à 30 jours'), M('31 à 60 jours'), M('61 jours et plus'), M('Total')];
 
 const PRODUCTEURS: Record<string, Producteur> = {
@@ -273,10 +267,95 @@ const PRODUCTEURS: Record<string, Producteur> = {
     titre: 'Âge des comptes à recevoir', colonnes: COLONNES_AGE('No client'),
     lignes: age(d.facturesCar, (f) => (f as FactureCar).client, new Map(d.clients.map((x) => [x.code, x.nom])), jour, nonDistribues(d)),
   }),
+
+  auxiliaires: (d) => ({
+    titre: 'Vérification des auxiliaires',
+    colonnes: [T('Compte'), T('Auxiliaire'), M('Grand livre'), M('Total des factures'), M('Écart'), T('Constat')],
+    lignes: verifierAuxiliaires(d).map((c) => ({ genre: 'ligne', valeurs: [c.compte, c.nom, c.grandLivre, c.auxiliaire, c.ecart, c.ecart === 0 ? 'Concordant' : 'À CORRIGER'] })),
+  }),
+
+  journalDecaissements: (d, c) => mouvementsDates('Journal des décaissements', ['# Fourn.', '# Pmt'], d, c,
+    d.decaissements.map((x) => ({ date: x.date, periode: x.periode, tiers: x.fournisseur, numero: x.noPaiement, montant: x.montant, transaction: x.transaction, annule: x.annule }))),
+  journalEncaissements: (d, c) => mouvementsDates('Journal des encaissements', ['No client', 'Lot'], d, c,
+    d.encaissements.map((x) => ({ date: x.date, periode: x.periode, tiers: x.client, numero: String(x.lot), montant: x.montant, transaction: x.transaction, annule: x.annule }))),
+
+  journalSalaires: (d, c) => {
+    const annulations = new Map(d.transactions.filter((t) => t.renverse !== undefined).map((t) => [t.renverse!, t]));
+    const dans = (p: string) => p >= c.dePeriode && p <= c.aPeriode;
+    const lignes: LigneRapport[] = [];
+    const totaux = [0, 0, 0, 0, 0, 0];
+    for (const p of d.paies) {
+      const annulation = p.annulee ? annulations.get(p.transaction) : undefined;
+      for (const [visible, signe, date, suffixe] of [[dans(p.periode), 1, p.date, ''], [!!annulation && dans(annulation.periode), -1, annulation?.date ?? '', ' (annulation)']] as const) {
+        if (!visible) continue;
+        lignes.push({ genre: 'section', valeurs: [`Paie ${p.no}${suffixe}`, date, ...Array<null>(6).fill(null)] });
+        for (const l of p.lignes) {
+          const v = [l.brut, l.impot, l.rrq, l.rqap, l.ae, l.net].map((x) => x * signe);
+          v.forEach((x, i) => { totaux[i]! += x; });
+          lignes.push({ genre: 'ligne', valeurs: [l.employe, l.nom, ...v] });
+        }
+      }
+    }
+    lignes.push({ genre: 'total', valeurs: ['', 'TOTAL', ...totaux] });
+    return { titre: 'Journal des salaires (taux fictifs)', colonnes: [T('No employé'), T('Nom'), M('Brut'), M('Impôt'), M('RRQ'), M('RQAP'), M('AE'), M('Net')], lignes };
+  },
+
+  historiqueFournisseurs: (d, c) => historique('Historique des fournisseurs', c, d.fournisseurs, d.facturesCap.map((f) => ({ f, tiers: f.fournisseur, numero: f.noFacture }))),
+  historiqueClients: (d, c) => historique('Historique des clients', c, d.clients, d.facturesCar.map((f) => ({ f, tiers: f.client, numero: String(f.no) }))),
+
+  etatsCompte: (d, _c, jour) => {
+    const lignes: LigneRapport[] = [];
+    const avances = nonDistribues(d);
+    for (const client of d.clients.toSorted((a, b) => a.code.localeCompare(b.code))) {
+      const ouvertes = d.facturesCar.filter((f) => f.client === client.code && f.solde !== 0);
+      const avance = avances.get(client.code) ?? 0;
+      if (ouvertes.length === 0 && !avance) continue;
+      lignes.push({ genre: 'section', valeurs: [client.code, client.nom, null, null, null, null] });
+      for (const f of ouvertes) lignes.push({ genre: 'ligne', valeurs: [String(f.no), f.date, f.dateDue, joursEntre(f.dateDue, jour) > 0 ? compter(joursEntre(f.dateDue, jour), 'jour') : '', f.total, f.solde] });
+      if (avance) lignes.push({ genre: 'ligne', valeurs: ['', 'Encaissement non distribué', '', '', null, -avance] });
+      lignes.push({ genre: 'total', valeurs: ['', 'À payer', '', '', null, somme(ouvertes, (f) => f.solde) - avance] });
+    }
+    return { titre: 'États de compte', colonnes: [T('No facture'), T('Date'), T('Date due'), T('Retard'), M('Total'), M('Solde')], lignes };
+  },
+
+  listeClients: (d) => ({
+    titre: 'Liste des clients',
+    colonnes: [T('No client'), T('Nom'), T('Ville'), T('Téléphone'), T('Terme'), T('Statut')],
+    lignes: d.clients.toSorted((a, b) => a.code.localeCompare(b.code)).map((x) => ({ genre: 'ligne', valeurs: [x.code, x.nom, x.ville, x.telephone, x.terme, x.actif ? 'Actif' : 'Inactif'] })),
+  }),
 };
 
+/** Paiements et encaissements : même règle que les factures, l'annulation paraît dans son propre mois. */
+function mouvementsDates(titre: string, [tiers, numero]: [string, string], d: DonneesCompagnie, c: Criteres,
+  source: { date: string; periode: string; tiers: string; numero: string; montant: number; transaction: number; annule: boolean }[]) {
+  const dans = (p: string) => p >= c.dePeriode && p <= c.aPeriode;
+  const annulations = new Map(d.transactions.filter((t) => t.renverse !== undefined).map((t) => [t.renverse!, t]));
+  const m = source.flatMap((x) => {
+    const a = x.annule ? annulations.get(x.transaction) : undefined;
+    return [...(dans(x.periode) ? [x] : []), ...(a && dans(a.periode) ? [{ ...x, date: a.date, numero: `${x.numero} (annulation)`, montant: -x.montant }] : [])];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.numero.localeCompare(b.numero));
+  return {
+    titre, colonnes: [{ titre: 'Date', type: 'date' }, T(tiers), T(numero), M('Montant')] as ColonneRapport[],
+    lignes: [...m.map((x): LigneRapport => ({ genre: 'ligne', valeurs: [x.date, x.tiers, x.numero, x.montant] })), { genre: 'total', valeurs: ['', '', 'TOTAL', somme(m, (x) => x.montant)] }] as LigneRapport[],
+  };
+}
+
+function historique(titre: string, c: Criteres, tiers: { code: string; nom: string }[], factures: { f: FactureCap | FactureCar; tiers: string; numero: string }[]) {
+  const lignes: LigneRapport[] = [];
+  const dedans = factures.filter(({ f }) => f.periode >= c.dePeriode && f.periode <= c.aPeriode);
+  for (const t of tiers.toSorted((a, b) => a.code.localeCompare(b.code))) {
+    const siennes = dedans.filter((x) => x.tiers === t.code).sort((a, b) => a.f.date.localeCompare(b.f.date));
+    if (siennes.length === 0) continue;
+    const valides = siennes.filter((x) => x.f.statut !== 'Annulée');
+    lignes.push({ genre: 'section', valeurs: [t.code, t.nom, null, null, null, null] });
+    for (const { f, numero } of siennes) lignes.push({ genre: 'ligne', valeurs: [f.date, numero, f.dateDue, f.statut, f.total, f.solde] });
+    lignes.push({ genre: 'total', valeurs: ['', `${valides.length} facture(s) valide(s)`, '', '', somme(valides, (x) => x.f.total), somme(valides, (x) => x.f.solde)] });
+  }
+  return { titre, colonnes: [T('Date'), T('No facture'), T('Date due'), T('Statut'), M('Total'), M('Solde')], lignes };
+}
+
 /** Rapports qui ignorent la période : ils photographient la situation du jour. */
-export const RAPPORTS_DU_JOUR = ['planComptable', 'agePayer', 'ageRecevoir'];
+export const RAPPORTS_DU_JOUR = ['planComptable', 'agePayer', 'ageRecevoir', 'auxiliaires', 'etatsCompte', 'listeClients'];
 
 export function produireRapport(d: DonneesCompagnie, cle: string, c: Criteres, aujourdhui: string): Rapport {
   const producteur = PRODUCTEURS[cle];

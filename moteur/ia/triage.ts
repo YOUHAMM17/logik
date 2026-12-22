@@ -1,5 +1,6 @@
 import type { CategorieEchec, EchecTest, Triage, Verdict } from './contrats.ts';
 import { LIBELLES_CATEGORIE } from './contrats.ts';
+import { compter } from '../texte.ts';
 
 const ACTIONS: Record<CategorieEchec, string> = {
   SESSION: 'Renouveler la session et relancer. Ne pas toucher aux sélecteurs.',
@@ -27,6 +28,7 @@ export function classer(e: EchecTest): Verdict {
   if (http(403) || p.avertissement?.includes("n'avez pas accès")) {
     return verdict('DROITS', `Le compte de test n'a pas accès à l'écran${p.avertissement ? ` : ${p.avertissement}` : '.'}`);
   }
+  if (/has been closed/.test(e.message)) return verdict('INDETERMINE', "La fenêtre s'est fermée pendant le geste : possible course entre le test et l'application. À rejouer avant de conclure.");
   const bouton = /getByRole\('button', \{ name: '([^']+)'/.exec(e.message)?.[1];
   if (bouton && p.ecransRefuses.includes(bouton)) return verdict('DROITS', `L'écran « ${bouton} » est absent du menu parce que le compte de test n'y a pas accès.`);
   const attendu = /Expected(?: string| pattern| substring)?:\s*(.+)/.exec(e.message)?.[1]?.trim();
@@ -44,9 +46,11 @@ export function trierLocalement(echecs: EchecTest[]): Triage {
   if (verdicts.length === 0) return { synthese: 'Tous les tests ont réussi.', verdicts };
   const parCause = [...Map.groupBy(verdicts, (v) => v.categorie)].sort((a, b) => b[1].length - a[1].length);
   const detail = parCause.map(([c, l]) => `${LIBELLES_CATEGORIE[c]} (${l.length})`).join(', ');
-  const regression = parCause.some(([c]) => c === 'REGRESSION');
+  const compte = (x: CategorieEchec) => verdicts.filter((v) => v.categorie === x).length;
+  // Un échec inexpliqué interdit de conclure que l'application va bien.
+  const conclusion = compte('REGRESSION') ? 'Une régression est probable.' : compte('INDETERMINE') ? `${compter(compte('INDETERMINE'), 'échec')} à examiner avant de conclure.` : "Aucun signe de régression dans l'application.";
   return {
-    synthese: `${verdicts.length} échec(s), ${parCause.length} cause(s) : ${detail}. ${regression ? 'Une régression est probable.' : "Aucun signe de régression dans l'application."}`,
+    synthese: `${compter(verdicts.length, 'échec')}, ${compter(parCause.length, 'cause')} : ${detail}. ${conclusion}`,
     verdicts,
   };
 }

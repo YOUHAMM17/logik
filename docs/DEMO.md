@@ -1,4 +1,8 @@
-# Scénario de démonstration (10 minutes)
+# Scénarios de démonstration
+
+Deux publics, deux scénarios. Pour l'équipe QA : le premier. Pour toute la compagnie : le second.
+
+# Équipe QA (10 minutes)
 
 ## La veille
 
@@ -21,15 +25,36 @@
 
 Expliquer les écarts, montrer l'inversion 1 250 / 1 520.
 
-**4. La fausse régression (3 min), le moment fort.** Centre QA, panne « Session expirée », Lancer la suite. Compter environ 25 secondes : expliquer pendant ce temps que la suite tourne sur une copie isolée.
-> « Sept échecs. On pourrait chercher longtemps un bogue. Il n'y a qu'une cause, et ce n'est pas l'application. »
+**4. La fausse régression (3 min), le moment fort.** Centre QA, panne « Session expirée », Lancer la suite. Compter environ 45 secondes, selon le poste : expliquer pendant ce temps que la suite tourne sur une copie isolée.
+> « Quinze échecs. On pourrait chercher longtemps un bogue. Il n'y a qu'une cause, et ce n'est pas l'application. »
 
 Enchaîner avec « Taux de TVQ erroné », déjà exécuté.
 > « Ici, c'est une vraie régression, et le tri ne la confond pas. »
 
-**5. Du papier au test (1 min).** Générateur, CAP-01, Générer, relire, approuver, exécuter.
+**5. Le tour de roue (1 min).** Verser l'exécution sans panne : les fiches automatisées se cochent, l'avis se calcule.
+> « La machine répète. Nous, on juge. »
 
-**6. La méthode (1 min).** Comment Logik a été construit.
+**6. La méthode (1 min).** Comment Logik a été construit. S'il reste du temps : Générateur, CAP-01.
+
+# Toute la compagnie (12 minutes)
+
+Un seul fil : un problème de client traverse la compagnie.
+
+**1. Direction (2 min).** Accueil, puis Questions à Logik, « Qui nous doit de l'argent, et depuis quand ? ». Ouvrir le tableau sous la réponse.
+> « La réponse vient avec sa preuve. »
+
+**2. Soutien (3 min).** Billets de soutien, B-2041, Analyser. Ouvrir ensuite Fin de période : la cause est là, en rouge.
+> « Le client dit qu'il a tout payé. Il a raison : la facture attend une approbation. »
+
+**3. Comptabilité (2 min).** Approbation des factures : approuver les deux, revenir à Fin de période, tout ce qui bloquait est réglé. Ne pas fermer la période.
+
+**4. Du soutien à la QA (2 min).** Billet B-2043, Analyser, Transmettre à la QA. Tour de roue : la fiche SOU-01 y est.
+> « Personne n'a rien retapé. »
+
+**5. QA et développement (2 min).** Centre QA, « Session expirée », puis « Taux de TVQ erroné ».
+> « L'un est un faux problème, l'autre un vrai. L'outil les distingue. »
+
+**6. Conclusion (1 min).** Comment Logik a été construit, puis inviter chacun à suivre la visite de son métier sur l'accueil.
 
 ## Si quelque chose tourne mal
 
@@ -41,6 +66,8 @@ Enchaîner avec « Taux de TVQ erroné », déjà exécuté.
 | Données étranges | Réinitialiser les données |
 
 ## Questions probables
+
+**L'IA peut-elle voir des données auxquelles je n'ai pas droit ?** Non. Elle lit avec la session de la personne qui pose la question. Se connecter avec Alex Commis et demander le coût de la paie : l'accès est refusé.
 
 **Est-ce que l'IA peut inscrire une facture toute seule ?** Non. Elle remplit un brouillon. L'enregistrement est un geste humain et passe par les mêmes règles.
 

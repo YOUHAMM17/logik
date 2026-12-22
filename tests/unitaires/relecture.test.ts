@@ -84,6 +84,6 @@ it('filtre un montant tel qu\'il est affiché', () => {
 
 it('fermer deux fois une période la laisse fermée', () => {
   const m = monter();
-  for (let i = 0; i < 2; i++) m.appeler('periodes.definir', { annee: 2026, mois: 12, ouverte: false });
-  expect(m.donnees().periodes.find((p) => p.annee === 2026 && p.mois === 12)!.ouverte).toBe(false);
+  for (let i = 0; i < 2; i++) m.appeler('periodes.definir', { annee: 2026, mois: 10, ouverte: false });
+  expect(m.donnees().periodes.find((p) => p.annee === 2026 && p.mois === 10)!.ouverte).toBe(false);
 });

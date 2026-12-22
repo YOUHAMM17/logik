@@ -1,17 +1,25 @@
 # Logik
 
-Prototype de logiciel comptable (grand livre, comptes à payer, comptes à recevoir) avec assistance IA et centre QA intégré. **Toutes les données sont fictives.** Projet personnel, non affilié à un éditeur de logiciel.
+Prototype de logiciel comptable (grand livre, comptes à payer, comptes à recevoir, paie) avec assistance IA et centre QA intégré. **Toutes les données sont fictives.** Projet personnel, non affilié à un éditeur de logiciel.
 
 **Essayer en ligne : https://youhamm17.github.io/logik/**
+
+## Par où commencer
+
+Sur l'accueil, « Suivez une visite guidée selon votre métier » : direction, comptabilité, soutien, assurance qualité ou développement. Trois à cinq minutes chacune.
 
 ## Ce que Logik démontre
 
 | Fonction | Principe |
 |---|---|
+| Questions à Logik | Une question en français, une réponse avec les tableaux d'où elle sort, selon les droits de la personne |
+| Billets de soutien | L'IA propose une cause et une réponse ; un vrai défaut devient une fiche d'essai pour la QA |
+| Tour de roue | Les tests automatisés cochent les fiches répétitives ; l'avis de mise en production est calculé par une règle |
 | Saisie assistée de facture | L'IA lit la facture, le code contrôle, l'humain approuve |
 | Comparaison d'environnements | Le code trouve l'écart jusqu'à la transaction, l'IA l'explique |
 | Centre QA | Playwright tourne sur une copie isolée où l'on injecte une panne ; le tri distingue session expirée, droits, test à adapter et vraie régression |
 | Générateur de tests | Une fiche d'essai manuelle devient un test Playwright, relu avant exécution |
+| Contrôles internes | Approbation à deux personnes, fin de période contrôlée, piste d'audit avant et après |
 
 ## Deux éditions, un seul moteur
 
@@ -49,7 +57,7 @@ La clé peut aussi se mettre dans le fichier `.env`, qui n'est jamais publié. �
 - L'usage est facturé par Anthropic. Chaque appel est inscrit, avec son coût estimé, dans Logik IA, Journal des appels IA.
 - Le modèle par défaut est `claude-opus-5-6` ; la variable `LOGIK_MODELE` le remplace. Ce modèle exige une conservation des données de 30 jours chez Anthropic.
 - Si le modèle refuse une demande pour des raisons de sécurité, l'API la reprend automatiquement avec un modèle de relève (paramètre `fallbacks`).
-- Sans accès, sans réseau ou en cas d'erreur, Logik rejoue la dernière vraie réponse enregistrée pour la même demande, sinon il passe en mode secours. L'écran le dit toujours.
+- Sans accès, sans réseau ou en cas d'erreur, Logik rejoue la dernière vraie réponse enregistrée pour la même demande, sinon il passe en mode secours. Une réponse à une question n'est jamais rejouée, car les données ont pu changer. L'écran dit toujours d'où vient la réponse.
 
 N'y mettez pas de vraies factures : c'est un prototype.
 

@@ -25,7 +25,7 @@ export class Fiche {
   async enregistrer(): Promise<void> {
     const fermeture = this.page.waitForEvent('close', { timeout: 4_000 });
     fermeture.catch(() => undefined);
-    await this.page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await this.cliquerPourFermer(this.page.getByRole('button', { name: 'Enregistrer', exact: true }));
     await fermeture;
   }
 
@@ -43,8 +43,16 @@ export class Fiche {
   async abandonner(): Promise<void> {
     await this.page.getByRole('button', { name: 'Fermer', exact: true }).click();
     const fermeture = this.page.waitForEvent('close');
-    await this.page.getByRole('alertdialog').getByRole('button', { name: 'Non' }).click();
+    await this.cliquerPourFermer(this.page.getByRole('alertdialog').getByRole('button', { name: 'Non' }));
     await fermeture;
+  }
+
+  /**
+   * Un clic qui ferme sa propre fenêtre peut être signalé comme interrompu, alors qu'il a réussi.
+   * On tolère cette seule erreur : l'événement « close », attendu ensuite, reste la preuve.
+   */
+  private async cliquerPourFermer(bouton: Locator): Promise<void> {
+    await bouton.click().catch((e: Error) => { if (!e.message.includes('has been closed')) throw e; });
   }
 }
 

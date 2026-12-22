@@ -13,6 +13,9 @@ export const CONTROLE = {
   tpsAPayer: '213250',
   tvqAPayer: '213260',
   avoir: '311000',
+  retenues: '212400',
+  salaires: '611000',
+  chargesSociales: '611500',
 } as const;
 
 const USAGE_CONTROLE: Record<string, string> = {
@@ -24,6 +27,9 @@ const USAGE_CONTROLE: Record<string, string> = {
   [CONTROLE.tpsAPayer]: 'Contrôle des comptes à recevoir',
   [CONTROLE.tvqAPayer]: 'Contrôle des comptes à recevoir',
   [CONTROLE.avoir]: 'Contrôle du GL',
+  [CONTROLE.retenues]: 'Contrôle de la paie',
+  [CONTROLE.salaires]: 'Contrôle de la paie',
+  [CONTROLE.chargesSociales]: 'Contrôle de la paie',
 };
 
 export function usageControle(code: string): string | null {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ExplicationEcart, TestGenere, Triage } from '../../moteur/ia/contrats.ts';
+import type { AnalyseBillet, BilanCampagne, ExplicationEcart, TestGenere, Triage } from '../../moteur/ia/contrats.ts';
 import type { PropositionFacture } from '../../moteur/ia/saisie.ts';
 
 /** Schémas imposés au modèle. « satisfies » garantit qu'ils suivent les contrats du moteur. */
@@ -47,3 +47,22 @@ export const schemaTest = z.object({
   hypotheses: z.array(z.string()),
   couverture: z.array(z.object({ etape: z.string(), assertion: z.string() })),
 }) satisfies z.ZodType<TestGenere>;
+
+export const schemaBillet = z.object({
+  categorie: z.enum(['Question', 'Anomalie', "Demande d'accès", 'Amélioration']),
+  gravite: z.enum(['Faible', 'Moyenne', 'Élevée']),
+  pgm: z.string().nullable().describe("Code de l'écran concerné, pris dans la liste fournie, ou null"),
+  codeMessage: z.number().int().nullable().describe('Code du message cité par le client, pris dans la liste fournie, ou null'),
+  resume: z.string().describe("Deux phrases au plus, pour le collègue du soutien : la cause probable"),
+  reponse: z.string().describe('Réponse complète au client, prête à relire'),
+  aDemander: z.array(z.string()).describe('Questions à poser au client si une information manque'),
+  fiche: z.object({ titre: z.string(), etapes: z.array(z.string()), resultat: z.string().describe('Résultat attendu si le logiciel fonctionne') }).nullable().describe("Fiche d'essai pour reproduire, seulement pour une anomalie"),
+  signalements: z.array(z.string()).describe('Risques de sécurité ou de fraude, sinon vide'),
+}) satisfies z.ZodType<AnalyseBillet>;
+
+/** Le titre et le verdict sont calculés par le code : le modèle ne les rédige pas. */
+export const schemaBilan = z.object({
+  faits: z.array(z.string()).describe('Deux à quatre faits, chiffres recopiés des données'),
+  risques: z.array(z.string()).describe('Risques avant la mise en production, vide si aucun'),
+  recommandation: z.string().describe('Une phrase'),
+}) satisfies z.ZodType<Omit<BilanCampagne, 'titre'>>;

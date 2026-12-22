@@ -73,7 +73,7 @@ describe('tri des échecs', () => {
 
   it('une session expirée prime sur le sélecteur introuvable', () => {
     const t = trierLocalement([1, 2, 3].map(() => echec(introuvable, preuves({ http: [{ statut: 401, chemin: '/api' }] }))));
-    expect(t.synthese).toContain('3 échec(s), 1 cause(s)');
+    expect(t.synthese).toContain('3 échecs, 1 cause');
     expect(t.synthese).toContain('Aucun signe de régression');
   });
 });

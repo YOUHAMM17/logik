@@ -1,6 +1,9 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import { jeton } from './api.ts';
 import { chargerContexte, contexte } from './session.ts';
+import { avertir } from './boites.ts';
+import { erreur } from '../../moteur/erreurs.ts';
+import { pgmDe } from '../../moteur/menus.ts';
 import Cadre from './pages/Cadre.vue';
 
 export const router = createRouter({
@@ -16,6 +19,13 @@ export const router = createRouter({
         { path: 'grille/:grille', component: () => import('./pages/Grille.vue'), props: true },
         { path: 'rapport/:rapport', component: () => import('./pages/CriteresRapport.vue'), props: true },
         { path: 'page/paiementsLot', component: () => import('./pages/PaiementsLot.vue') },
+        { path: 'page/approbations', component: () => import('./pages/Approbations.vue') },
+        { path: 'page/finPeriode', component: () => import('./pages/FinPeriode.vue') },
+        { path: 'page/traitementPaie', component: () => import('./pages/TraitementPaie.vue') },
+        { path: 'page/campagne', component: () => import('./ia/TourDeRoue.vue') },
+        { path: 'page/questions', component: () => import('./ia/Questions.vue') },
+        { path: 'page/billets', component: () => import('./ia/Billets.vue') },
+        { path: 'page/visites', component: () => import('./ia/Visites.vue') },
         { path: 'page/reinitialiser', component: () => import('./pages/Reinitialiser.vue') },
         { path: 'page/saisieIA', component: () => import('./ia/SaisieIA.vue') },
         { path: 'page/comparaison', component: () => import('./ia/Comparaison.vue') },
@@ -40,6 +50,12 @@ router.beforeEach(async (vers) => {
       if ((e as { statut?: number }).statut !== 401) return '/connexion';
       return false;
     }
+  }
+  // Une page refusée ne s'affiche pas à moitié : on explique, puis on revient à l'accueil.
+  const pgm = pgmDe(vers.path);
+  if (pgm && vers.path.startsWith('/page/') && contexte.value?.restrictions.includes(pgm)) {
+    void avertir(erreur('DROITS', pgm));
+    return '/';
   }
   return true;
 });

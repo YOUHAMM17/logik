@@ -33,14 +33,14 @@ function portLibre(): Promise<number> {
 /**
  * Lance Playwright dans un processus séparé. La suite démarre sa propre copie de Logik,
  * avec sa base et sa panne : la démonstration en cours n'est jamais touchée.
+ * « fiche » exécute seulement ce test généré ; sinon, les parcours et tous les tests approuvés.
  */
-/** « fiche » exécute seulement ce test généré ; sinon, tous les parcours. */
 export async function lancerSuite(panne: Panne | null, fiche: string | null): Promise<Execution> {
   if (execution.enCours) throw new ErreurMetier(9084, 'Une exécution est déjà en cours. Attendez sa fin.');
   const id = new Date().toISOString().replace(/[:.]/g, '-');
   execution = { id, enCours: true, panne, termines: 0, total: 0, dernier: execution.dernier };
   const port = await portLibre();
-  const processus = spawn(process.execPath, [join(RACINE, 'node_modules/@playwright/test/cli.js'), 'test', '--config', 'playwright.config.ts', '--project', fiche ? 'generes' : 'parcours', '--reporter', './tests/e2e/rapporteur.ts', '--trace', 'off', ...(fiche ? [`tests/e2e/generes/${fiche}.spec.ts`] : [])], {
+  const processus = spawn(process.execPath, [join(RACINE, 'node_modules/@playwright/test/cli.js'), 'test', '--config', 'playwright.config.ts', ...(fiche ? ['--project', 'generes'] : ['--project', 'parcours', '--project', 'generes']), '--reporter', './tests/e2e/rapporteur.ts', '--trace', 'off', ...(fiche ? [`tests/e2e/generes/${fiche}.spec.ts`] : [])], {
     cwd: RACINE,
     env: { ...process.env, LOGIK_PORT_TEST: String(port), LOGIK_PANNES: panne ?? '', LOGIK_RAPPORT: join(DOSSIER_QA, id), NODE_OPTIONS: '' },
     stdio: ['ignore', 'pipe', 'pipe'],

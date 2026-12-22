@@ -44,6 +44,8 @@ export interface TestExecute { titre: string; fichier: string; statut: 'réussi'
 export interface RapportQA {
   id: string;
   date: string;
+  /** Version de Logik réellement testée. */
+  version: string;
   dureeMs: number;
   /** Affiché à l'écran, mais jamais transmis au tri : le contraire serait tricher. */
   panneSimulee: string | null;
@@ -53,6 +55,24 @@ export interface RapportQA {
   regles: Triage;
 }
 
-export interface FicheEssai { id: string; pgm: string; titre: string; priorite: 'P1' | 'P2'; preconditions: string; etapes: string[]; resultat: string }
 export interface TestGenere { code: string; hypotheses: string[]; couverture: { etape: string; assertion: string }[] }
+export interface BilanCampagne { titre: string; faits: string[]; risques: string[]; recommandation: string }
+
+export interface TableauSource { titre: string; colonnes: { titre: string; type: 'texte' | 'montant' | 'pourcent' }[]; lignes: (string | number | null)[][]; total: number }
+export interface ReponseQuestion { reponse: string; sources: TableauSource[] }
+
+export type CategorieBillet = 'Question' | 'Anomalie' | "Demande d'accès" | 'Amélioration';
+export interface AnalyseBillet {
+  categorie: CategorieBillet;
+  gravite: 'Faible' | 'Moyenne' | 'Élevée';
+  pgm: string | null;
+  codeMessage: number | null;
+  resume: string;
+  reponse: string;
+  aDemander: string[];
+  /** Pour la QA : comment reproduire, si le billet décrit une anomalie. */
+  fiche: { titre: string; etapes: string[]; resultat: string } | null;
+  signalements: string[];
+}
+
 export interface Controle { nom: string; ok: boolean; detail: string }

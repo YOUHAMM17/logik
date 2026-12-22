@@ -1,6 +1,7 @@
 import type { Compte, LigneGL } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { estMontant } from './montants.ts';
+import { exigerFermable } from './periode.ts';
 import { COMPTES_AUXILIAIRES, ecrire, renverser, usageControle, type Portee } from './ecritures.ts';
 
 export function enregistrerCompte({ d }: Portee, p: { compte: Compte; creation: boolean }): Compte {
@@ -47,7 +48,7 @@ export function enregistrerTransaction(portee: Portee, p: { date: string; descri
 export function renverserTransaction(portee: Portee, p: { no: number }) {
   const origine = portee.d.transactions.find((t) => t.no === p.no);
   if (!origine || origine.source !== 'JG') throw erreur('INTROUVABLE');
-  if (portee.d.transactions.some((t) => t.renverse === p.no)) throw erreur('DEJA_ANNULE', `La transaction ${p.no}`);
+  if (portee.d.transactions.some((t) => t.renverse === p.no)) throw erreur('DEJA_ANNULE', `la transaction ${p.no}`);
   return renverser(portee, p.no, `Renversement - ${origine.description}`);
 }
 
@@ -55,6 +56,7 @@ export function renverserTransaction(portee: Portee, p: { no: number }) {
 export function definirPeriode({ d }: Portee, p: { annee: number; mois: number; ouverte: boolean }) {
   const periode = d.periodes.find((x) => x.annee === p.annee && x.mois === p.mois);
   if (!periode) throw erreur('INTROUVABLE');
+  if (!p.ouverte && periode.ouverte) exigerFermable(d, `${p.annee}-${String(p.mois).padStart(2, '0')}`);
   periode.ouverte = p.ouverte;
   return periode;
 }

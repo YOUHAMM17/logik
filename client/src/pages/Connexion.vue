@@ -42,6 +42,7 @@ async function entrer(): Promise<void> {
         <label for="profil">Profil :</label>
         <select id="profil" v-model="utilisateur">
           <option value="demo">Camille Démo, administrateur</option>
+          <option value="gestion">Dominique Gestion, gestionnaire</option>
           <option value="commis">Alex Commis, accès restreint</option>
         </select>
         <label for="compagnie">Compagnie :</label>

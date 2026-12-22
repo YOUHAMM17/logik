@@ -13,6 +13,9 @@ const FICHES: Record<string, Component> = {
   client: defineAsyncComponent(() => import('./FicheClient.vue')),
   factureCar: defineAsyncComponent(() => import('./FicheFactureCar.vue')),
   encaissement: defineAsyncComponent(() => import('./FicheEncaissement.vue')),
+  employe: defineAsyncComponent(() => import('./FicheEmploye.vue')),
+  paie: defineAsyncComponent(() => import('./FichePaie.vue')),
+  audit: defineAsyncComponent(() => import('./FicheAudit.vue')),
   utilisateur: defineAsyncComponent(() => import('./FicheUtilisateur.vue')),
 };
 </script>

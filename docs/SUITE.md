@@ -6,6 +6,7 @@ Trois ajouts à diriger soi-même avec Claude Code, du plus simple au plus exige
 
 - **But :** rendre actif l'élément 30.30.306 du menu.
 - **Où :** `moteur/rapports.ts`, `moteur/menus.ts`.
+- **Modèle à suivre :** `listeClients`, déjà en place.
 - **Fini quand :** le rapport liste code, nom, ville et statut, et un test vérifie que le nombre de lignes égale le nombre de fournisseurs.
 
 ## 2. Panne « Lenteur » (intermédiaire)

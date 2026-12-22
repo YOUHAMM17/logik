@@ -12,7 +12,7 @@ import { brouillonIA } from '../ia/brouillon.ts';
 import { agirPuisFermer, utiliserFiche } from './utiliserFiche.ts';
 import { ajouterJours } from '../../../moteur/dates.ts';
 import { calculerFacture, formater, LIBELLES_TAXES } from '../../../moteur/montants.ts';
-import type { SaisieFactureCap } from '../../../moteur/cap.ts';
+import { SEUIL_APPROBATION, type SaisieFactureCap } from '../../../moteur/cap.ts';
 import type { FactureCap, LigneFacture, TransactionGL } from '../../../moteur/types.ts';
 
 const props = defineProps<{ cle?: string }>();
@@ -78,7 +78,8 @@ async function annuler(): Promise<void> {
 <template>
   <Fenetre titre="Factures" icone="payer" :modifie="modifie || provenance" :libelle-enregistrer="contexte?.libelleRenomme ? 'Sauvegarder' : 'Enregistrer'" v-bind="lecture ? {} : { enregistrer }">
     <template v-if="fiche && listes">
-      <p class="statut">Statut : <b>{{ existante?.statut ?? 'Nouvelle' }}</b><template v-if="existante"> · Solde : <b>{{ formater(existante.solde) }}</b></template></p>
+      <p class="statut">Statut : <b>{{ existante?.statut ?? 'Nouvelle' }}</b><template v-if="existante"> · Solde : <b>{{ formater(existante.solde) }}</b> · Saisie par : <b>{{ existante.creePar }}</b><template v-if="existante.approbation"> · Approuvée par : <b>{{ existante.approbation.par }}</b></template></template></p>
+      <p v-if="existante?.motifRefus" class="bandeau-ia">Facture refusée. Motif : {{ existante.motifRefus }}</p>
       <p v-if="provenance" class="bandeau-ia"><Icone nom="ia" />Brouillon préparé par la saisie assistée. Vérifiez avant d'enregistrer.</p>
       <ul v-if="alertes.length" class="alertes-ia"><li v-for="a in alertes" :key="a">{{ a }}</li></ul>
       <fieldset><legend>Contact</legend><div class="formulaire">
@@ -113,6 +114,7 @@ async function annuler(): Promise<void> {
         <fieldset class="resume"><legend>Résumé</legend>
           <dl><dt>Sous-total</dt><dd data-champ="sousTotal">{{ formater(affiche.sousTotal) }}</dd><dt>TPS</dt><dd data-champ="tps">{{ formater(affiche.tps) }}</dd><dt>TVQ</dt><dd data-champ="tvq">{{ formater(affiche.tvq) }}</dd><dt>Total</dt><dd data-champ="total">{{ formater(affiche.total) }}</dd></dl>
           <p v-if="!lecture && ecart !== 0" class="erreur">Écart avec le montant total : {{ formater(ecart) }}</p>
+          <p v-if="!lecture && Math.abs(affiche.total) >= SEUIL_APPROBATION">Une autre personne devra approuver cette facture avant son paiement.</p>
         </fieldset>
       </template>
       <template v-else>
@@ -121,6 +123,6 @@ async function annuler(): Promise<void> {
         <p v-else class="vide">L'écriture sera visible après l'enregistrement.</p>
       </template>
     </template>
-    <template #actions><button v-if="existante?.statut === 'À payer'" class="bouton" @click="annuler"><Icone nom="retablir" :taille="16" />Annuler la facture</button></template>
+    <template #actions><button v-if="existante && existante.statut !== 'Annulée' && existante.solde === existante.total" class="bouton" @click="annuler"><Icone nom="retablir" :taille="16" />Annuler la facture</button></template>
   </Fenetre>
 </template>

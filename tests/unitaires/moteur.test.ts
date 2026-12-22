@@ -66,7 +66,7 @@ describe('grand livre', () => {
     const m = monter();
     const c = m.appeler('comptes.obtenir', { code: '212100' });
     expect(codeErreur(() => m.appeler('comptes.enregistrer', { creation: false, compte: { ...c, actif: false } }))).toBe(9010);
-    expect(codeErreur(() => m.appeler('comptes.detruire', { code: '611000' }))).toBe(9011);
+    expect(codeErreur(() => m.appeler('comptes.detruire', { code: '519000' }))).toBe(9011);
   });
 });
 

@@ -1,12 +1,15 @@
-import type { Client, Compte, Contexte, DonneesCompagnie, Environnement, Etat, Fournisseur, GroupeTaxes, Utilisateur } from './types.ts';
-import { ajouterJours, periodeDe } from './dates.ts';
+import type { Client, Compte, Contexte, DonneesCompagnie, Environnement, Employe, Etat, Fournisseur, GroupeTaxes, Utilisateur } from './types.ts';
+import { ajouterJours, joursEntre, periodeDe } from './dates.ts';
 import { calculerFacture } from './montants.ts';
 import { CONTROLE, ecrire, type Portee } from './ecritures.ts';
-import { enregistrerFacture, payerEnLot } from './cap.ts';
+import { enregistrerFacture, inscrireFacture, payerEnLot } from './cap.ts';
+import { enregistrerPaie } from './paie.ts';
+import { semerCampagnes } from './campagne.ts';
+import { comparerInstantanes, inscrire } from './audit.ts';
 import { encaisser, enregistrerFactureCar } from './car.ts';
 
 /** À incrémenter quand la forme de l'état change : une sauvegarde plus ancienne est alors ressemée. */
-export const VERSION_ETAT = 4;
+export const VERSION_ETAT = 6;
 
 export const COMPAGNIES = [
   { cle: 'erables', nom: "Office d'habitation des Érables (DÉMO)", graine: 1107, echelle: 1 },
@@ -15,7 +18,8 @@ export const COMPAGNIES = [
 
 export const UTILISATEURS: Utilisateur[] = [
   { code: 'demo', nom: 'Camille Démo', role: 'admin', restrictions: [], actif: true },
-  { code: 'commis', nom: 'Alex Commis', role: 'commis', restrictions: ['80.10.162', '80.50.501', '10.10.103', '10.10.110', '30.20.203', '30.20.205'], actif: true },
+  { code: 'commis', nom: 'Alex Commis', role: 'commis', restrictions: ['80.10.162', '80.30.370', '80.50.501', '10.10.103', '10.10.110', '10.20.220', '30.20.202', '30.20.203', '30.20.205', '50.10.101', '50.20.201', '50.20.202', '50.30.301'], actif: true },
+  { code: 'gestion', nom: 'Dominique Gestion', role: 'gestionnaire', restrictions: ['80.10.162', '80.50.501'], actif: true },
 ];
 
 /** Générateur pseudo-aléatoire déterministe : mêmes données à chaque semis, donc tests reproductibles. */
@@ -44,6 +48,7 @@ const PLAN: Compte[] = [
   compte('121700', 'Mobilier et équipement', 'Actif', 'Immobilisations'),
   compte(CONTROLE.aPayer, 'Comptes à payer - fournisseurs', 'Passif', 'Passif à court terme'),
   compte('212300', 'Salaires nets à payer', 'Passif', 'Passif à court terme'),
+  compte(CONTROLE.retenues, 'Retenues à la source à remettre', 'Passif', 'Passif à court terme'),
   compte(CONTROLE.tpsAPayer, 'TPS à payer', 'Passif', 'Passif à court terme'),
   compte(CONTROLE.tvqAPayer, 'TVQ à payer', 'Passif', 'Passif à court terme'),
   compte('221000', 'Emprunts hypothécaires', 'Passif', 'Passif à long terme'),
@@ -54,6 +59,7 @@ const PLAN: Compte[] = [
   compte('513000', 'Buanderie', 'Revenu', 'Autres revenus'),
   compte('519000', "Revenus d'intérêts", 'Revenu', 'Autres revenus'),
   compte('611000', 'Salaires', 'Dépense', 'Administration'),
+  compte(CONTROLE.chargesSociales, 'Charges sociales', 'Dépense', 'Administration'),
   compte('612000', 'Fournitures de bureau', 'Dépense', 'Administration'),
   compte('613000', 'Honoraires professionnels', 'Dépense', 'Administration'),
   compte('614000', 'Téléphonie et Internet', 'Dépense', 'Administration'),
@@ -71,7 +77,7 @@ const PLAN: Compte[] = [
 
 const BUDGETS: Record<string, number> = {
   511000: 74_400_000, 511500: 1_800_000, 512000: 900_000, 513000: 720_000, 519000: 240_000,
-  611000: 21_600_000, 612000: 480_000, 613000: 1_500_000, 614000: 1_080_000, 615000: 3_600_000,
+  611000: 27_000_000, 611500: 2_430_000, 612000: 480_000, 613000: 1_500_000, 614000: 1_080_000, 615000: 3_600_000,
   621000: 5_400_000, 622000: 4_200_000, 631000: 6_000_000, 632000: 3_000_000, 633000: 2_700_000, 634000: 600_000,
   641000: 8_400_000, 642000: 7_800_000,
 };
@@ -102,6 +108,15 @@ const CLIENTS: ClientSeme[] = [
   ['SALLE2', 'Troupe de théâtre du Quai', '512000', 'COMPLETE', 38_000],
   ['BUAN01', 'Buanderie Mousse et Cie', '513000', 'COMPLETE', 58_000],
   ['ANC001', 'Garderie Les Coccinelles (partie)', '512000', 'COMPLETE', 0, false],
+];
+
+const EMPLOYES: [code: string, nom: string, poste: string, taux: number, heures: number, actif?: boolean][] = [
+  ['EMP01', 'Noémie Ladémo', 'Directrice générale', 5_200, 7_000],
+  ['EMP02', 'Karim Lexemple', 'Technicien comptable', 3_150, 7_000],
+  ['EMP03', 'Sophie Duprototype', 'Responsable de la location', 2_980, 7_000],
+  ['EMP04', 'Marc Fictif', "Préposé à l'entretien", 2_540, 8_000],
+  ['EMP05', 'Linh Spécimen', 'Concierge', 2_280, 6_000],
+  ['EMP06', 'Paul Ancien', "Préposé à l'entretien", 2_400, 8_000, false],
 ];
 
 const RUES = ['rue des Lilas', 'avenue du Parc-Fictif', 'boulevard des Exemples', 'rue Principale', 'chemin du Prototype'];
@@ -135,7 +150,9 @@ function semerCompagnie(cle: string, nom: string, graine: number, echelle: numbe
       telephone: `450 555-01${String(i + 40)}`, courriel: '', contact: '', territoire: 'QUEBEC', compteVente, taxes, terme: 'NET30', actif, creeLe: debut,
     })),
     facturesCar: [], encaissements: [],
-    prochainNo: { transaction: 1001, factureCap: 501, decaissement: 201, cheque: 3001, factureCar: 11001, lot: 101 },
+    employes: EMPLOYES.map(([code, n, poste, taux, heures, actif = true]): Employe => ({ code, nom: n, poste, taux, heures, embauche: debut, actif })),
+    paies: [], audit: [],
+    prochainNo: { paie: 1, audit: 1, transaction: 1001, factureCap: 501, decaissement: 201, cheque: 3001, factureCar: 11001, lot: 101 },
   };
 
   const portee: Portee = { d, ctx, session: { jeton: '', utilisateur: 'demo', environnement: 'acceptation', compagnie: cle, creeLe: 0 } };
@@ -148,7 +165,7 @@ function semerCompagnie(cle: string, nom: string, graine: number, echelle: numbe
     const f = d.fournisseurs.find((x) => x.code === code)!;
     const lignes = [{ compte: f.compteAchat, commentaire, taxable: true, montant }];
     const { total } = calculerFacture(lignes, f.taxes);
-    enregistrerFacture(portee, { fournisseur: code, noFacture: `${code.slice(0, 2)}-${date.slice(2, 7).replace('-', '')}${date.slice(8)}`, date, montantTotal: total, lignes });
+    inscrireFacture(portee, { fournisseur: code, noFacture: `${code.slice(0, 2)}-${date.slice(2, 7).replace('-', '')}${date.slice(8)}`, date, montantTotal: total, lignes }, 'gestion');
   };
 
   const e = (v: number) => Math.round(v * echelle);
@@ -184,8 +201,13 @@ function semerCompagnie(cle: string, nom: string, graine: number, echelle: numbe
     if (k % 6 === 0) acheter('MUNI01', jour(3), entre(3_900_000, 4_200_000), 'Taxes municipales');
     if (k === 1) acheter('ASSU01', jour(2), entre(3_300_000, 3_500_000), 'Prime annuelle');
 
+    for (const [n, jourPaie] of [[0, 13], [1, 27]] as const) {
+      if (!passe(jourPaie)) continue;
+      enregistrerPaie(portee, { date: jour(jourPaie), heures: EMPLOYES.filter((x) => x[5] !== false).map(([employe, , , , heures], i) => ({
+        employe, heures: Math.round((heures * echelle) / 100) * 100, supplementaires: i === 3 && (k + n) % 3 === 0 ? 400 : 0,
+      })) });
+    }
     if (passe(15)) {
-      journal(jour(15), `Salaires ${m}`, [['611000', e(1_760_000)], [CONTROLE.banque, -e(1_760_000)]]);
       const interets = e(640_000 - k * 2_100);
       journal(jour(15), `Versement hypothécaire ${m}`, [['642000', interets], ['221000', e(1_150_000) - interets], [CONTROLE.banque, -e(1_150_000)]]);
       const dues = d.facturesCap.filter((f) => f.statut === 'À payer' && f.date < ajouterJours(jour(15), -24) && !(f.fournisseur === 'BATI01' && k >= 11));
@@ -200,6 +222,21 @@ function semerCompagnie(cle: string, nom: string, graine: number, echelle: numbe
   journal(recent(8), ECARTS.manquante, [['615000', 248_000], ['114900', -248_000]]);
   journal(recent(7), ECARTS.compenseeA, [['614000', 41_500], [CONTROLE.banque, -41_500]]);
   journal(recent(7), ECARTS.compenseeB, [['614000', 38_500], [CONTROLE.banque, -38_500]]);
+
+  // Un commis a saisi deux factures au-dessus du seuil : elles attendent l'approbation d'une autre personne.
+  const commis: Portee = { ...portee, session: { ...portee.session, utilisateur: 'commis' } };
+  const saisir = (fournisseur: string, noFacture: string, date: string, montant: number, commentaire: string) => {
+    const avant = structuredClone({ d: { ...d, audit: [] }, utilisateurs: [], campagnes: [] });
+    const f = d.fournisseurs.find((x) => x.code === fournisseur)!;
+    const lignes = [{ compte: f.compteAchat, commentaire, taxable: true, montant }];
+    enregistrerFacture(commis, { fournisseur, noFacture, date, montantTotal: calculerFacture(lignes, f.taxes).total, lignes });
+    inscrire(d, { quand: ctx.maintenant - joursEntre(date, ctx.aujourdhui) * 86_400_000, utilisateur: 'commis', pgm: '30.20.201', action: 'facturesCap.enregistrer', changements: comparerInstantanes(avant, { d, utilisateurs: [], campagnes: [] }) });
+  };
+  // Doublon probable : même fournisseur, même montant, trois jours plus tard, numéro presque identique.
+  saisir('BURE01', 'PC-7688', recent(12), 23_745, 'Fournitures de bureau');
+  saisir('BURE01', 'PC-7688A', recent(9), 23_745, 'Fournitures de bureau');
+  saisir('BATI01', 'BA-4471', recent(3), 875_000, 'Réfection de la toiture, immeuble B');
+  saisir('CHAU01', 'CH-0932', recent(2), 612_000, 'Remplacement de la fournaise');
 
   const limite = periodeDe(ajouterJours(`${ctx.aujourdhui.slice(0, 7)}-01`, -40));
   for (const p of d.periodes) if (`${p.annee}-${String(p.mois).padStart(2, '0')}` < limite) p.ouverte = false;
@@ -241,6 +278,7 @@ export function semer(ctx: Contexte): Etat {
     semeLe: ctx.aujourdhui,
     environnements: { acceptation: environnement('acceptation'), test: environnement('test') },
     utilisateurs: structuredClone(UTILISATEURS),
+    campagnes: semerCampagnes(ctx.aujourdhui, UTILISATEURS),
     sessions: [],
   };
 }

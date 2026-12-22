@@ -3,8 +3,8 @@
 export type Environnement = 'acceptation' | 'test';
 export type Categorie = 'Banque' | 'Actif' | 'Passif' | 'Avoir' | 'Revenu' | 'Dépense';
 export type GroupeTaxes = 'AUCUNE' | 'COMPLETE' | 'PARTIELLE';
-export type Source = 'JG' | 'AC' | 'DE' | 'VE' | 'EN';
-export type Role = 'admin' | 'commis';
+export type Source = 'JG' | 'AC' | 'DE' | 'VE' | 'EN' | 'PA';
+export type Role = 'admin' | 'gestionnaire' | 'commis';
 
 export interface Compte {
   code: string;
@@ -91,8 +91,12 @@ export interface FactureCap {
   tvq: number;
   total: number;
   solde: number;
-  statut: 'À payer' | 'Payée' | 'Annulée';
+  statut: 'À approuver' | 'À payer' | 'Payée' | 'Annulée';
   transaction: number;
+  creePar: string;
+  /** Absente si la facture est sous le seuil d'approbation. */
+  approbation?: { par: string; date: string };
+  motifRefus?: string;
 }
 
 export interface Decaissement {
@@ -158,6 +162,58 @@ export interface Encaissement {
   transaction: number;
 }
 
+export interface Employe {
+  code: string;
+  nom: string;
+  poste: string;
+  /** Taux horaire en cents. */
+  taux: number;
+  /** Heures habituelles par paie, en centièmes d'heure. */
+  heures: number;
+  embauche: string;
+  actif: boolean;
+}
+
+export interface LignePaie {
+  employe: string;
+  nom: string;
+  heures: number;
+  supplementaires: number;
+  brut: number;
+  impot: number;
+  rrq: number;
+  rqap: number;
+  ae: number;
+  net: number;
+}
+
+export interface Paie {
+  no: number;
+  date: string;
+  periode: string;
+  lignes: LignePaie[];
+  brut: number;
+  retenues: number;
+  net: number;
+  chargesEmployeur: number;
+  annulee: boolean;
+  transaction: number;
+}
+
+export interface ChampModifie { champ: string; avant: string | null; apres: string | null }
+export interface Changement { objet: string; cle: string; genre: 'création' | 'modification' | 'destruction'; champs: ChampModifie[] }
+export interface EntreeAudit {
+  no: number;
+  /** Instant de l'action, en millisecondes. */
+  quand: number;
+  utilisateur: string;
+  pgm: string;
+  action: string;
+  /** Ce que la personne a fait : création, modification, refus, annulation… */
+  nature: string;
+  changements: Changement[];
+}
+
 export interface DonneesCompagnie {
   nom: string;
   comptes: Compte[];
@@ -171,7 +227,10 @@ export interface DonneesCompagnie {
   clients: Client[];
   facturesCar: FactureCar[];
   encaissements: Encaissement[];
-  prochainNo: Record<'transaction' | 'factureCap' | 'decaissement' | 'cheque' | 'factureCar' | 'lot', number>;
+  employes: Employe[];
+  paies: Paie[];
+  audit: EntreeAudit[];
+  prochainNo: Record<'transaction' | 'factureCap' | 'decaissement' | 'cheque' | 'factureCar' | 'lot' | 'paie' | 'audit', number>;
 }
 
 export interface Utilisateur {
@@ -191,11 +250,45 @@ export interface Session {
   creeLe: number;
 }
 
+export type StatutEssai = 'réussi' | 'échoué' | 'bloqué';
+export interface ResultatEssai {
+  statut: StatutEssai;
+  /** Toujours exact : un test automatisé n'est jamais présenté comme un essai manuel. */
+  mode: 'manuel' | 'auto';
+  par: string;
+  date: string;
+  note: string;
+}
+export interface FicheEssai {
+  id: string;
+  pgm: string;
+  titre: string;
+  priorite: 'P1' | 'P2';
+  /** Durée estimée d'une exécution à la main. */
+  minutes: number;
+  preconditions: string;
+  etapes: string[];
+  resultat: string;
+  /** Titres exacts des tests Playwright qui couvrent la fiche. Vide : essai manuel. */
+  tests: string[];
+}
+export interface Campagne {
+  id: string;
+  version: string;
+  ouverteLe: string;
+  fermeeLe: string | null;
+  attributions: Record<string, string>;
+  resultats: Record<string, ResultatEssai>;
+  /** Fiches nées d'un billet de soutien, propres à cette campagne. */
+  fichesAjoutees: FicheEssai[];
+}
+
 export interface Etat {
   version: number;
   semeLe: string;
   environnements: Record<Environnement, Record<string, DonneesCompagnie>>;
   utilisateurs: Utilisateur[];
+  campagnes: Campagne[];
   sessions: Session[];
 }
 

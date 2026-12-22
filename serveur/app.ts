@@ -7,14 +7,15 @@ import { Hote, lirePannes } from '../moteur/hote.ts';
 import { ErreurMetier, erreur } from '../moteur/erreurs.ts';
 import { dateLocale } from '../moteur/dates.ts';
 import type { Contexte, Environnement, Etat, Panne } from '../moteur/types.ts';
-import type { Reponse } from '../moteur/index.ts';
+import type { NomAction, Reponse } from '../moteur/index.ts';
+import type { Lecteur } from '../moteur/ia/questions.ts';
 import type { Comparaison, RapportComparable } from '../moteur/comparaison.ts';
 import type { Criteres } from '../moteur/rapports.ts';
-import { FICHES } from '../moteur/ia/essais.ts';
+import { FICHES } from '../moteur/fiches.ts';
 import { config, RACINE } from './config.ts';
 import { ecrireJson, lireJson } from './fichiers.ts';
 import { lireJournal } from './ia/client.ts';
-import { controlerCode, expliquerEcarts, genererTest, lireFacture, trierEchecs } from './ia/usages.ts';
+import { analyserBillet, controlerCode, expliquerEcarts, genererTest, lireFacture, rediger, repondreQuestion, trierEchecs } from './ia/usages.ts';
 import { DOSSIER_QA, etatQA, lancerSuite, lireRapports } from './qa.ts';
 
 /** Seul ce poste peut parler au serveur : il écrit des fichiers et lance des tests. */
@@ -44,6 +45,12 @@ export function creerApp() {
 
   const jeton = (r: { headers: Record<string, unknown> }) => String(r.headers['x-jeton'] ?? '') || null;
   const appeler = <T>(r: { headers: Record<string, unknown> }, action: string, p: unknown) => hote.executer(action, p, jeton(r), String(r.headers['x-affichee'] ?? '') || null) as T;
+  /** Même règle que le moteur : un écran refusé l'est aussi par l'API. */
+  const exigerEcran = (r: { headers: Record<string, unknown> }, pgm: string) => {
+    const c = appeler<Reponse<'session.contexte'>>(r, 'session.contexte', {});
+    if (c.restrictions.includes(pgm)) throw erreur('DROITS', pgm);
+    return c;
+  };
   /** Les fonctions qui lancent des processus ou écrivent du code sont réservées à l'administrateur. */
   const exigerAdmin = (r: { headers: Record<string, unknown> }) => {
     const c = appeler<Reponse<'session.contexte'>>(r, 'session.contexte', {});
@@ -53,11 +60,21 @@ export function creerApp() {
 
   app.get('/api/sante', async () => ({ pret: true }));
   app.post<{ Body: { utilisateur: string; environnement: Environnement; compagnie: string } }>('/api/session', async (r) => hote.ouvrir(r.body));
-  app.post<{ Params: { action: string } }>('/api/moteur/:action', async (r) => appeler(r, r.params.action, r.body));
+  app.post<{ Params: { action: string } }>('/api/moteur/:action', async (r) => {
+    // Un résultat automatisé vient d'un vrai rapport de ce serveur, jamais d'un contenu envoyé.
+    if (r.params.action === 'campagne.importer') throw erreur('INTROUVABLE');
+    return appeler(r, r.params.action, r.body);
+  });
+  app.post<{ Body: { id: string } }>('/api/qa/verser', async (r) => {
+    exigerAdmin(r);
+    const rapport = lireRapports().find((x) => x.id === r.body.id);
+    if (!rapport) throw erreur('INTROUVABLE');
+    return appeler(r, 'campagne.importer', { rapport });
+  });
 
   app.get('/api/ia/journal', async (r) => { exigerAdmin(r); return { disponible: config.ia, modele: config.modele, appels: lireJournal() }; });
   app.post<{ Body: { texte: string } }>('/api/ia/saisie', async (r) => {
-    const c = appeler<Reponse<'session.contexte'>>(r, 'session.contexte', {});
+    const c = exigerEcran(r, '90.10.101');
     if (typeof r.body.texte !== 'string' || !r.body.texte.trim()) throw erreur('VIDE', 'Texte de la facture');
     if (r.body.texte.length > 20_000) throw new ErreurMetier(9081, 'Le texte dépasse 20 000 caractères.');
     const reponse = await lireFacture(memoire!.environnements[c.environnement][c.compagnie.cle]!, r.body.texte, c.aujourdhui);
@@ -76,7 +93,33 @@ export function creerApp() {
     exigerAdmin(r);
     const fiche = FICHES.find((f) => f.id === r.body.fiche);
     if (!fiche) throw erreur('INTROUVABLE');
-    return genererTest(fiche);
+    const reponse = await genererTest(fiche);
+    if (!reponse) throw new ErreurMetier(9080, "Le mode secours ne connaît que quatre fiches : GL-01, CAP-01, CAP-02 et CAR-01. Configurez l'accès à l'IA pour les autres.");
+    return reponse;
+  });
+  const texteDe = (v: unknown, nom: string, max: number) => {
+    if (typeof v !== 'string' || !v.trim()) throw erreur('VIDE', nom);
+    if (v.length > max) throw new ErreurMetier(9081, `Le texte dépasse ${max} caractères.`);
+    return v.trim();
+  };
+  app.post<{ Body: { question: string } }>('/api/ia/question', async (r) => {
+    const c = exigerEcran(r, '90.10.103');
+    // L'IA lit avec la session de la personne : elle ne voit rien de plus qu'elle.
+    const lire: Lecteur = async (action, p) => appeler<Reponse<NomAction>>(r, action, p) as Reponse<typeof action>;
+    const reponse = await repondreQuestion(lire, texteDe(r.body.question, 'Question', 500), c.aujourdhui);
+    if (!reponse) throw new ErreurMetier(9080, "Le mode secours ne répond qu'aux questions proposées. Configurez l'accès à l'IA pour poser les vôtres.");
+    return reponse;
+  });
+  app.post<{ Body: { texte: string } }>('/api/ia/billet', async (r) => {
+    exigerEcran(r, '90.10.104');
+    const reponse = await analyserBillet(texteDe(r.body.texte, 'Texte du billet', 10_000));
+    if (!reponse) throw new ErreurMetier(9080, "Le mode secours ne connaît que les billets d'exemple. Configurez l'accès à l'IA pour en analyser d'autres.");
+    return reponse;
+  });
+  app.post<{ Body: { campagne: string } }>('/api/ia/bilan', async (r) => {
+    const c = appeler<Reponse<'campagne.lire'>>(r, 'campagne.lire', {}).campagnes.find((x) => x.id === r.body.campagne);
+    if (!c) throw erreur('INTROUVABLE');
+    return rediger(c);
   });
 
   app.post<{ Body: { fiche: string; code: string } }>('/api/tests/approuver', async (r) => {

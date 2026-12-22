@@ -80,7 +80,7 @@ export function enregistrerFactureCar(portee: Portee, p: SaisieFactureCar): Fact
 export function annulerFactureCar(portee: Portee, p: { no: number }): FactureCar {
   const f = portee.d.facturesCar.find((x) => x.no === p.no);
   if (!f) throw erreur('INTROUVABLE');
-  if (f.statut === 'Annulée') throw erreur('DEJA_ANNULE', `La facture ${f.no}`);
+  if (f.statut === 'Annulée') throw erreur('DEJA_ANNULE', `la facture ${f.no}`);
   if (f.solde !== f.total) throw erreur('FACTURE_ENCAISSEE', f.no);
   renverser(portee, f.transaction, `Annulation - facture ${f.no}`);
   f.statut = 'Annulée';
@@ -130,7 +130,7 @@ export function annulerEncaissement(portee: Portee, p: { lot: number }) {
   const { d } = portee;
   const e = d.encaissements.find((x) => x.lot === p.lot);
   if (!e) throw erreur('INTROUVABLE');
-  if (e.annule) throw erreur('DEJA_ANNULE', `Le lot ${e.lot}`);
+  if (e.annule) throw erreur('DEJA_ANNULE', `le lot ${e.lot}`);
   renverser(portee, e.transaction, `Annulation - lot ${e.lot}`);
   e.annule = true;
   for (const a of e.factures) {

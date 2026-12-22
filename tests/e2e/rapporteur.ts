@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
 import type { EchecTest, PreuvesEchec, RapportQA, TestExecute } from '../../moteur/ia/contrats.ts';
+import { VERSION } from '../../moteur/index.ts';
 import { trierLocalement } from '../../moteur/ia/triage.ts';
 
 const COULEURS = /\u001b\[[0-9;]*m/g;
@@ -53,7 +54,7 @@ export default class RapporteurLogik implements Reporter {
       });
     }
     const rapport: RapportQA = {
-      id, date: new Date(this.debut).toISOString(), dureeMs: Date.now() - this.debut, panneSimulee: process.env.LOGIK_PANNES || null,
+      id, version: VERSION, date: new Date(this.debut).toISOString(), dureeMs: Date.now() - this.debut, panneSimulee: process.env.LOGIK_PANNES || null,
       tests, echecs, regles: trierLocalement(echecs),
     };
     writeFileSync(join(this.dossier, 'rapport.json'), JSON.stringify(rapport));
