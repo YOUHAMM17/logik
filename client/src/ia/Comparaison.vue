@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import Icone from '../composants/Icone.vue';
 import ProvenanceIA from './ProvenanceIA.vue';
 import { ia } from './service.ts';
@@ -9,6 +9,7 @@ import { periodeCourante } from '../session.ts';
 import { formater } from '../../../moteur/montants.ts';
 import { ajouterJours, libellePeriode } from '../../../moteur/dates.ts';
 import type { Comparaison, EcartTransaction, RapportComparable } from '../../../moteur/comparaison.ts';
+import { transactionsOubliees } from '../../../moteur/ia/ecarts.ts';
 import type { ExplicationEcart, ReponseIA } from '../../../moteur/ia/contrats.ts';
 
 const a = periodeCourante();
@@ -18,6 +19,7 @@ const rapport = ref<RapportComparable>('balance');
 const resultat = ref<Comparaison | null>(null);
 const explication = ref<ReponseIA<ExplicationEcart> | null>(null);
 const enCours = ref(false);
+const oubliees = computed(() => (resultat.value && explication.value ? transactionsOubliees(resultat.value, explication.value.donnees) : []));
 const GENRES: Record<EcartTransaction['genre'], string> = { montant: 'Montant différent', absente_test: 'Absente de Test', absente_acceptation: "Absente d'Acceptation" };
 
 onMounted(() => { document.title = "Comparaison d'environnements | Logik"; });
@@ -62,6 +64,7 @@ const montant = (v: number | null) => (v === null ? 'absente' : formater(v));
         <ProvenanceIA :reponse="explication" />
         <p>{{ explication.donnees.resume }}</p>
         <ul><li v-for="(c, i) in explication.donnees.causes" :key="i"><b>{{ c.compte }}<template v-if="c.transaction">, transaction {{ c.transaction }}</template></b><br />{{ c.explication }}<br /><i>{{ c.verification }}</i></li></ul>
+        <p v-if="oubliees.length" class="remarque"><b>Explication incomplète.</b> Transactions en cause non expliquées : {{ oubliees.join(', ') }}.</p>
         <p><b>Prochaine étape :</b> {{ explication.donnees.prochaineEtape }}</p>
       </section>
     </template>

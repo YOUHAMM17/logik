@@ -72,3 +72,16 @@ test('Chaque visite guidée affiche toutes ses étapes', async ({ logik }) => {
     await expect(bulle).toHaveCount(0);
   }
 });
+
+test("Le banc d'essai compare les modèles et montre leurs erreurs", async ({ logik }) => {
+  await logik.ouvrirEcran('Logik IA', "Banc d'essai des modèles");
+  const lignes = logik.page.locator('table').first().locator('tbody tr');
+  await expect(lignes).toHaveCount(6);
+  // Justes, signalées et inaperçues couvrent tous les cas : aucune erreur n'est cachée.
+  for (const ligne of await lignes.all()) {
+    const [justes, total] = (await ligne.locator('td').nth(2).innerText()).split('/').map(Number) as [number, number];
+    expect(justes + Number(await ligne.locator('td').nth(3).innerText()) + Number(await ligne.locator('td').nth(4).innerText())).toBe(total);
+  }
+  await logik.page.locator('details summary').first().click();
+  await expect(logik.page.locator('details').first().locator('tbody tr')).toHaveCount(23);
+});

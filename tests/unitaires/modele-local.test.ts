@@ -82,3 +82,14 @@ it("un écran inventé est refusé par le schéma, avant même les contrôles", 
   repondre = () => message({ content: JSON.stringify({ ...ANALYSES_SECOURS.menu, pgm: '9013' }) });
   expect(await ia.analyserBillet((await import('../../moteur/ia/billets.ts')).BILLETS[1]!.texte)).toMatchObject({ mode: 'secours' });
 });
+
+it("dit qu'Ollama est arrêté quand la connexion est refusée", async () => {
+  const { config } = await import('../../serveur/config.ts');
+  const adresse = config.ollama;
+  try {
+    // Le port 9 refuse la connexion : rien n'y écoute.
+    Object.assign(config, { ollama: 'http://127.0.0.1:9' });
+    const { BILLETS } = await import('../../moteur/ia/billets.ts');
+    expect(await ia.analyserBillet(BILLETS[1]!.texte)).toMatchObject({ mode: 'secours', raison: expect.stringContaining('Ollama ne répond pas') });
+  } finally { Object.assign(config, { ollama: adresse }); }
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { JOUR, monter } from './aides.ts';
 import { exemplesFactures, montantsDuTexte, saisieSecours } from '../../moteur/ia/saisie.ts';
-import { estInversion, expliquerLocalement } from '../../moteur/ia/ecarts.ts';
+import { estInversion, expliquerLocalement, transactionsOubliees } from '../../moteur/ia/ecarts.ts';
 import { classer, trierLocalement } from '../../moteur/ia/triage.ts';
 import type { EchecTest, PreuvesEchec } from '../../moteur/ia/contrats.ts';
 
@@ -50,6 +50,9 @@ describe('explication des écarts', () => {
     const e = expliquerLocalement(c);
     expect(e.resume).toContain('614000');
     expect(e.causes.find((x) => x.compte === '633000')!.explication).toContain('inversion');
+    expect(transactionsOubliees(c, e)).toEqual([]);
+    const oubliee = e.causes[0]!.transaction!;
+    expect(transactionsOubliees(c, { ...e, causes: e.causes.slice(1) })).toEqual([oubliee]);
   });
 });
 

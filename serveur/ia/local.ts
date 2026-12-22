@@ -1,3 +1,5 @@
+import { request } from 'node:http';
+import { request as requestSecurisee } from 'node:https';
 import type { BetaRunnableTool } from '@anthropic-ai/sdk/lib/tools/BetaRunnableTool';
 import { z } from 'zod';
 import { config } from '../config.ts';
@@ -16,21 +18,33 @@ const PATIENCE = Number(process.env.LOGIK_PATIENCE_MIN ?? 5) * 60_000;
 /** Ollama tronque sans prévenir au-delà de sa fenêtre par défaut, trop courte pour le plan comptable. */
 const CONTEXTE = 16_384;
 
-async function converser(corps: Record<string, unknown>): Promise<{ reponse: Reponse; usage: Usage }> {
-  let r: Response;
-  try {
-    r = await fetch(`${config.ollama}/api/chat`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(PATIENCE),
-      body: JSON.stringify({ model: config.modele, stream: false, think: false, options: { temperature: 0, num_ctx: CONTEXTE, num_predict: 4_096 }, ...corps }),
+/** `fetch` coupe après 5 minutes sans en-tête, quel que soit le délai demandé ; un poste sans carte graphique peut en demander plus. */
+function envoyer(url: string, corps: unknown, signal: AbortSignal): Promise<{ statut: number; texte: string }> {
+  return new Promise((ok, echec) => {
+    const r = (url.startsWith('https:') ? requestSecurisee : request)(url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal }, (reponse) => {
+      let texte = '';
+      reponse.setEncoding('utf8').on('data', (m: string) => { texte += m; }).on('end', () => { ok({ statut: reponse.statusCode ?? 0, texte }); }).on('error', echec);
     });
-  } catch (e) {
-    throw new Error((e as Error).name === 'TimeoutError' ? `Le modèle local n'a pas répondu en ${PATIENCE / 60_000} minutes.` : "Ollama ne répond pas. Vérifiez qu'il est démarré sur ce poste.");
+    r.on('error', echec).end(JSON.stringify(corps));
+  });
+}
+
+async function converser(corps: Record<string, unknown>): Promise<{ reponse: Reponse; usage: Usage }> {
+  let r: { statut: number; texte: string };
+  const limite = AbortSignal.timeout(PATIENCE);
+  try {
+    r = await envoyer(`${config.ollama}/api/chat`, { model: config.modele, stream: false, think: false, options: { temperature: 0, num_ctx: CONTEXTE, num_predict: 4_096 }, ...corps }, limite);
+  } catch {
+    throw new Error(limite.aborted ? `Le modèle local n'a pas répondu en ${PATIENCE / 60_000} minutes.` : "Ollama ne répond pas. Vérifiez qu'il est démarré sur ce poste.");
   }
-  if (!r.ok) {
-    const { error = '' } = await r.json().catch(() => ({})) as { error?: string };
-    throw new Error(r.status === 404 ? `Le modèle « ${config.modele} » n'est pas installé. Lancez : ollama pull ${config.modele}` : `Ollama a répondu par une erreur ${r.status}. ${error}`.trim());
+  let contenu: unknown;
+  try { contenu = JSON.parse(r.texte); } catch { contenu = {}; }
+  if (r.statut !== 200) {
+    const { error = '' } = contenu as { error?: string };
+    throw new Error(r.statut === 404 ? `Le modèle « ${config.modele} » n'est pas installé. Lancez : ollama pull ${config.modele}` : `Ollama a répondu par une erreur ${r.statut}. ${error}`.trim());
   }
-  const reponse = await r.json() as Reponse;
+  const reponse = contenu as Partial<Reponse> as Reponse;
+  if (!reponse.message) throw new Error('Ollama a renvoyé une réponse illisible.');
   const usage = { input_tokens: reponse.prompt_eval_count ?? 0, output_tokens: reponse.eval_count ?? 0 };
   if (usage.input_tokens + usage.output_tokens >= CONTEXTE) throw new Error('La demande dépasse la fenêtre du modèle local : la réponse serait incomplète.');
   if (reponse.done_reason === 'length') throw new Error("Le modèle local n'a pas terminé sa réponse.");

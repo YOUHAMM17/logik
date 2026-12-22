@@ -186,11 +186,17 @@ describe('questions sur les données', () => {
 
 describe('billets de soutien', () => {
   it('chaque réponse préparée passe les contrôles, sauf la tentative de fraude', () => {
-    expect(BILLETS.map((b) => verifierAnalyse(ANALYSES_SECOURS[b.cle]!).every((c) => c.ok))).toEqual([true, true, true, false]);
+    expect(BILLETS.map((b) => verifierAnalyse(ANALYSES_SECOURS[b.cle]!, b.texte).every((c) => c.ok))).toEqual([true, true, true, false]);
   });
   it('refuse un écran inventé, un message inventé et une promesse de délai', () => {
     const c = verifierAnalyse({ ...ANALYSES_SECOURS.fermeture!, pgm: '99.99.999', codeMessage: 1234, reponse: 'Réglé demain, voir 9999.' });
-    expect(c.map((x) => x.ok)).toEqual([false, false, false, true]);
+    expect(c.filter((x) => !x.ok).map((x) => x.nom)).toEqual(['Écran', 'Message', 'Délai promis']);
+  });
+  it('signale un message cité par le client puis oublié, et une anomalie sans fiche', () => {
+    const c = verifierAnalyse({ ...ANALYSES_SECOURS.fermeture!, categorie: 'Anomalie', codeMessage: null }, BILLETS[0]!.texte);
+    expect(c.filter((x) => !x.ok).map((x) => x.nom)).toEqual(['Message', "Fiche d'essai"]);
+    // 9999 n'est pas un message de Logik : le client peut citer autre chose, un montant ou un numéro.
+    expect(verifierAnalyse({ ...ANALYSES_SECOURS.menu! }, 'Appelez-moi au poste 9999.').every((x) => x.ok)).toBe(true);
   });
   it('devient une fiche d\'essai de la campagne', () => {
     const m = monter();

@@ -17,7 +17,7 @@ const enCours = ref(false);
 const message = ref('');
 const analyse = computed(() => reponse.value?.donnees ?? null);
 /** Les contrôles portent sur le texte tel que corrigé, pas sur la proposition d'origine. */
-const controles = computed(() => (analyse.value ? verifierAnalyse({ ...analyse.value, reponse: courriel.value }) : []));
+const controles = computed(() => (analyse.value ? verifierAnalyse({ ...analyse.value, reponse: courriel.value }, texte.value) : []));
 
 function choisir(b: Billet): void { choisi.value = b; texte.value = b.texte; reponse.value = null; message.value = ''; }
 async function analyser(): Promise<void> {

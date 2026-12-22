@@ -9,6 +9,12 @@ export function estInversion(a: number, b: number): boolean {
   return a !== b && (a - b) % 9 === 0 && chiffres(a) === chiffres(b);
 }
 
+/** Transactions en cause que l'explication ne mentionne pas : une explication partielle doit se voir. */
+export function transactionsOubliees(c: Comparaison, e: ExplicationEcart): number[] {
+  const vues = new Set(e.causes.map((x) => x.transaction));
+  return [...new Set(c.transactions.map((t) => t.no))].filter((n) => !vues.has(n));
+}
+
 /** Explication produite par gabarit, sans IA : sert de secours et de point de comparaison. */
 export function expliquerLocalement(c: Comparaison): ExplicationEcart {
   if (c.conforme) {

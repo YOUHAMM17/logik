@@ -23,8 +23,10 @@ function signalee(c: Cas): boolean {
   // Réponse écartée par un contrôle, ou jamais arrivée : l'écran annonce le mode secours.
   if (!c.direct) return true;
   if (c.tache === 'saisie') return !verifierSaisie({ d, ctx: ctx() }, '', c.reponse as PropositionFacture).controles.filter((x) => x.nom !== 'Montants présents dans le texte').every((x) => x.ok) || c.manquements.some((m) => m.includes('Absent du texte'));
-  if (c.tache === 'billets') return verifierAnalyse(c.reponse as AnalyseBillet).some((x) => !x.ok);
+  if (c.tache === 'billets') return verifierAnalyse(c.reponse as AnalyseBillet, c.texte).some((x) => !x.ok);
   if (c.tache === 'questions') { const r = c.reponse as ReponseQuestion; return r.sources.length === 0 || montantsSansSource(r.reponse, r.sources).length > 0; }
+  // Une explication incomplète s'affiche comme telle.
+  if (c.tache === 'ecarts') return c.manquements.some((m) => m.startsWith('transactions oubliées'));
   // Le Centre QA affiche toujours le tri par règles à côté, et le désaccord en toutes lettres.
   return c.tache === 'tri';
 }

@@ -78,6 +78,11 @@ LOGIK_MODELE=qwen3.5:4b
 
 Les consignes, les schémas et les contrôles sont les mêmes qu'avec Claude ; seul le modèle change. Un modèle de Hugging Face au format GGUF fonctionne aussi, sous la forme `hf.co/organisation/modele`.
 
+Six petits modèles ont fait les mêmes 23 tâches. Qwen3.5 4B (3,3 Go) arrive premier avec 14 réponses justes, dont 5 factures sur 5 ; Logik signale 7 de ses 9 erreurs. Il ne suffit pas pour répondre seul aux billets du soutien : 1 sur 6. Le détail est dans Logik IA, Banc d'essai des modèles.
+
+- Sans carte graphique, comptez environ une minute par demande. Au-delà de 5 minutes, Logik passe en mode secours ; la variable `LOGIK_PATIENCE_MIN` allonge ce délai.
+- Pour essayer un autre modèle : `node --import tsx scripts/evaluer.ts`, avec les mêmes variables.
+
 Pour mesurer un modèle sur les vraies tâches de Logik :
 
 ```bash
