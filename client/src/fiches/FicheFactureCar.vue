@@ -38,8 +38,11 @@ function clientChoisi(code: string): void {
   if (!c || !fiche.value) return;
   fiche.value.taxes = c.taxes;
   fiche.value.terme = c.terme;
-  fiche.value.dateDue = ajouterJours(fiche.value.date, listes.value!.termes.find((t) => t.code === c.terme)?.jours ?? 30);
+  majEcheance();
   if (fiche.value.lignes.length === 1 && !fiche.value.lignes[0]!.compte) fiche.value.lignes[0]!.compte = c.compteVente;
+}
+function majEcheance(): void {
+  if (fiche.value?.date) fiche.value.dateDue = ajouterJours(fiche.value.date, listes.value?.termes.find((t) => t.code === fiche.value!.terme)?.jours ?? 30);
 }
 async function annuler(): Promise<void> {
   if (await demander('Annuler cette facture ? Une écriture inverse sera inscrite.', 'Annuler la facture', 'Conserver') !== 'Annuler la facture') return;
@@ -54,7 +57,7 @@ async function annuler(): Promise<void> {
       <div class="formulaire">
         <label for="client">No client :</label><ChampCode id="client" v-model="fiche.client" requis titre="Clients" :options="listes.clients.filter((c) => c.actif)" :lecture-seule="lecture" @choisi="clientChoisi" />
         <label for="taxes">Groupe de taxes :</label><select id="taxes" v-model="fiche.taxes" class="requis" :disabled="lecture"><option value="AUCUNE">Sans taxe</option><option value="COMPLETE">TPS et TVQ</option></select>
-        <label for="date">Date fact. :</label><input id="date" v-model="fiche.date" type="date" class="requis" :readonly="lecture" />
+        <label for="date">Date fact. :</label><input id="date" v-model="fiche.date" type="date" class="requis" :readonly="lecture" @change="majEcheance" />
         <label for="due">Date due :</label><input id="due" v-model="fiche.dateDue" type="date" class="requis" :readonly="lecture" />
         <label for="remarque">Remarque :</label><input id="remarque" v-model="fiche.remarque" :readonly="lecture" /><span>Période GL :</span><b>{{ fiche.date.slice(0, 7) }}</b>
       </div>

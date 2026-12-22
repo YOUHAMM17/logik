@@ -11,7 +11,7 @@ export async function recueillirPreuves(contexte: BrowserContext, info: TestInfo
 
   const vu = await page.evaluate(async () => {
     const visible = (e: Element) => (e as HTMLElement).checkVisibility();
-    const jeton = localStorage.getItem('logik.jeton');
+    const jeton = sessionStorage.getItem('logik.jeton') ?? localStorage.getItem('logik.jeton');
     // Droits déclarés par l'application pour ce compte : distingue un écran refusé d'un écran disparu.
     const restrictions = jeton
       ? await fetch('./api/moteur/session.contexte', { method: 'POST', headers: { 'content-type': 'application/json', 'x-jeton': jeton }, body: '{}' })

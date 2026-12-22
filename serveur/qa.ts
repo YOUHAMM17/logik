@@ -4,14 +4,15 @@ import { createServer } from 'node:net';
 import { join } from 'node:path';
 import type { Panne } from '../moteur/types.ts';
 import type { RapportQA } from '../moteur/ia/contrats.ts';
+import { ErreurMetier } from '../moteur/erreurs.ts';
 import { config, RACINE } from './config.ts';
 import { lireJson } from './fichiers.ts';
 
 export const DOSSIER_QA = join(config.donnees, 'qa');
 const CONSERVES = 12;
 
-export interface Execution { enCours: boolean; panne: string | null; termines: number; total: number; dernier: string | null; erreur?: string }
-let execution: Execution = { enCours: false, panne: null, termines: 0, total: 0, dernier: null };
+export interface Execution { id: string | null; enCours: boolean; panne: string | null; termines: number; total: number; dernier: string | null; erreur?: string }
+let execution: Execution = { id: null, enCours: false, panne: null, termines: 0, total: 0, dernier: null };
 export const etatQA = () => execution;
 
 export function lireRapports(): RapportQA[] {
@@ -33,12 +34,13 @@ function portLibre(): Promise<number> {
  * Lance Playwright dans un processus séparé. La suite démarre sa propre copie de Logik,
  * avec sa base et sa panne : la démonstration en cours n'est jamais touchée.
  */
-export async function lancerSuite(panne: Panne | null, cible: 'parcours' | 'generes'): Promise<Execution> {
-  if (execution.enCours) return execution;
+/** « fiche » exécute seulement ce test généré ; sinon, tous les parcours. */
+export async function lancerSuite(panne: Panne | null, fiche: string | null): Promise<Execution> {
+  if (execution.enCours) throw new ErreurMetier(9084, 'Une exécution est déjà en cours. Attendez sa fin.');
   const id = new Date().toISOString().replace(/[:.]/g, '-');
-  execution = { enCours: true, panne, termines: 0, total: 0, dernier: execution.dernier };
+  execution = { id, enCours: true, panne, termines: 0, total: 0, dernier: execution.dernier };
   const port = await portLibre();
-  const processus = spawn(process.execPath, [join(RACINE, 'node_modules/@playwright/test/cli.js'), 'test', '--config', 'playwright.config.ts', '--project', cible, '--reporter', './tests/e2e/rapporteur.ts', '--trace', 'off'], {
+  const processus = spawn(process.execPath, [join(RACINE, 'node_modules/@playwright/test/cli.js'), 'test', '--config', 'playwright.config.ts', '--project', fiche ? 'generes' : 'parcours', '--reporter', './tests/e2e/rapporteur.ts', '--trace', 'off', ...(fiche ? [`tests/e2e/generes/${fiche}.spec.ts`] : [])], {
     cwd: RACINE,
     env: { ...process.env, LOGIK_PORT_TEST: String(port), LOGIK_PANNES: panne ?? '', LOGIK_RAPPORT: join(DOSSIER_QA, id), NODE_OPTIONS: '' },
     stdio: ['ignore', 'pipe', 'pipe'],

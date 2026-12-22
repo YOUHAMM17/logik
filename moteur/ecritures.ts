@@ -1,7 +1,7 @@
 import type { Contexte, DonneesCompagnie, LigneGL, Session, Source, TransactionGL } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { estDate, periodeDe } from './dates.ts';
-import { formater } from './montants.ts';
+import { estMontant, formater } from './montants.ts';
 
 /** Comptes de contrôle utilisés par les écritures automatiques. */
 export const CONTROLE = {
@@ -29,6 +29,9 @@ const USAGE_CONTROLE: Record<string, string> = {
 export function usageControle(code: string): string | null {
   return USAGE_CONTROLE[code] ?? null;
 }
+
+/** Comptes dont le solde doit toujours égaler celui de l'auxiliaire. */
+export const COMPTES_AUXILIAIRES: string[] = [CONTROLE.aPayer, CONTROLE.aRecevoir];
 
 /** Tout ce dont une action a besoin : données de la compagnie, session et contexte. */
 export interface Portee {
@@ -68,7 +71,7 @@ export function ecrire(
   if (lignes.length < 2) throw erreur('LIGNES');
   lignes.forEach((l, i) => {
     exigerCompteActif(d, l.compte);
-    if (!Number.isInteger(l.debit) || !Number.isInteger(l.credit) || l.debit < 0 || l.credit < 0) throw erreur('MONTANT', i + 1);
+    if (!estMontant(l.debit) || !estMontant(l.credit) || l.debit < 0 || l.credit < 0) throw erreur('MONTANT', i + 1);
     if (l.debit > 0 && l.credit > 0) throw erreur('LIGNE_DEUX_COTES', i + 1);
   });
   const solde = lignes.reduce((s, l) => s + l.debit - l.credit, 0);

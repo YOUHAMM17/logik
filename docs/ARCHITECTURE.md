@@ -19,16 +19,17 @@ Le moteur est une fonction pure de l'état : il reçoit les données, l'heure et
 
 1. **Toute écriture passe par `ecrire()`** (`moteur/ecritures.ts`) : au moins deux lignes, comptes actifs, période ouverte, débits égaux aux crédits.
 2. **On n'efface jamais une transaction.** Une annulation inscrit l'écriture inverse.
-3. **Les montants sont des entiers, en cents.** Aucun calcul en virgule flottante.
+3. **Les montants sont des entiers, en cents.** Plafond : 999 999 999,99.
 4. **Une action réussit au complet ou ne change rien.** `Hote` travaille sur une copie de l'état.
 5. **L'accès est vérifié par le moteur**, pas seulement par le menu.
-6. **Chaque message porte un numéro stable** (série 9000), sur lequel les tests s'appuient.
+6. **Une fenêtre n'écrit que là où elle l'affiche.** Chaque onglet a sa session ; si la compagnie a changé ailleurs, le moteur refuse.
+7. **Chaque message porte un numéro stable** (série 9000), sur lequel les tests s'appuient.
 
 ## Place de l'IA
 
 | Usage | Ce que fait le code | Ce que fait l'IA | Garde-fou |
 |---|---|---|---|
-| Saisie | Recalcule taxes et total, vérifie comptes et doublons | Lit le texte | Un montant absent du texte est refusé |
+| Saisie | Recalcule taxes et total, vérifie comptes et doublons | Lit le texte | Un montant absent du texte est signalé ; enregistrer exige alors une confirmation |
 | Écarts | Compare comptes, colonnes et transactions | Explique | Transaction inexistante citée : réponse écartée |
 | Tri | Recueille les preuves, applique des règles | Donne un second avis | Le nom de la panne n'est jamais transmis |
 | Tests | Contrôle imports, appels, assertions, syntaxe | Rédige | Relecture humaine obligatoire avant exécution |

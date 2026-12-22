@@ -37,7 +37,8 @@ async function analyser(): Promise<void> {
   } catch (e) { await avertir(e); } finally { enCours.value = false; }
 }
 function ouvrirDansFacture(): void {
-  brouillonIA.deposer(JSON.parse(JSON.stringify(verification.value!.brouillon)));
+  const { brouillon, controles } = verification.value!;
+  brouillonIA.deposer({ saisie: brouillon, alertes: controles.filter((c) => !c.ok).map((c) => `${c.nom} : ${c.detail}`) });
   ouvrirFenetre(router, '/fiche/factureCap');
 }
 const argent = (v: number) => formater(Math.round(v * 100));

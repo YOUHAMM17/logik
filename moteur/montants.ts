@@ -13,6 +13,10 @@ export const LIBELLES_TAXES: Record<GroupeTaxes, string> = {
   PARTIELLE: 'Taxes récup. partiellement',
 };
 
+/** Plafond d'un montant : au-delà, les sommes pourraient perdre des cents. */
+export const MONTANT_MAX = 99_999_999_999;
+export const estMontant = (v: number) => Number.isSafeInteger(v) && Math.abs(v) <= MONTANT_MAX;
+
 export function arrondir(valeur: number): number {
   return valeur < 0 ? -Math.round(-valeur) : Math.round(valeur);
 }
@@ -29,11 +33,13 @@ export function formater(cents: number): string {
   return `${signe}${entier},${(absolu % 100).toString().padStart(2, '0')}`;
 }
 
-/** Accepte « 1 234,56 », « 1234.56 » ou « 1234 ». Retourne null si le texte n'est pas un montant. */
+/** Accepte « 1 234,56 », « 1234.56 », « 1,234.56 » ou « 1234 ». Retourne null si le texte n'est pas un montant permis. */
 export function lireMontant(texte: string): number | null {
-  const propre = texte.replace(/[\s\u00a0$]/g, '').replace(',', '.');
+  const serre = texte.replace(/[\s\u00a0$]/g, '');
+  const propre = /^-?\d{1,3}(,\d{3})+\.\d{2}$/.test(serre) ? serre.replaceAll(',', '') : serre.replace(',', '.');
   if (!/^-?\d+(\.\d{1,2})?$/.test(propre)) return null;
-  return arrondir(Number(propre) * 100);
+  const cents = arrondir(Number(propre) * 100);
+  return estMontant(cents) ? cents : null;
 }
 
 export interface CalculFacture {

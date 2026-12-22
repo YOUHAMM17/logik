@@ -36,10 +36,10 @@ export class Hote {
     return session;
   }
 
-  executer(action: string, parametres: unknown, jeton: string | null): unknown {
+  executer(action: string, parametres: unknown, jeton: string | null, affichee: string | null = null): unknown {
     const ctx = this.horloge();
     const etat = structuredClone(this.charger(ctx));
-    const { resultat, mutation } = executer(etat, ctx, action, parametres, jeton);
+    const { resultat, mutation } = executer(etat, ctx, action, parametres, jeton, affichee);
     if (mutation) this.persistance.ecrire(etat);
     return resultat;
   }

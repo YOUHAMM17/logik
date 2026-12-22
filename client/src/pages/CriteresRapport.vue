@@ -9,7 +9,7 @@ import { ouvrirFenetre } from '../fenetres.ts';
 import { contexte, periodeCourante } from '../session.ts';
 import { elementsDe, MODULES } from '../../../moteur/menus.ts';
 import { libellePeriode } from '../../../moteur/dates.ts';
-import { RAPPORTS_DU_JOUR, type Criteres } from '../../../moteur/rapports.ts';
+import { RAPPORTS_DU_JOUR, validerPourRapport, type Criteres } from '../../../moteur/rapports.ts';
 import type { NomIcone } from '../icones.ts';
 import type { Reponse } from '../../../moteur/index.ts';
 
@@ -35,6 +35,7 @@ onMounted(async () => {
 });
 
 async function imprimer(): Promise<void> {
+  try { validerPourRapport(props.rapport, c.value); } catch (e) { await avertir(e); return; }
   const q = new URLSearchParams({ de: c.value.dePeriode, a: c.value.aPeriode, du: c.value.duCompte, au: c.value.auCompte, zeros: c.value.zeros ? '1' : '' });
   ouvrirFenetre(router, `/visualiseur/${props.rapport}?${q}`, 1100, 860);
 }

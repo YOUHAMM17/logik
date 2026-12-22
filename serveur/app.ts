@@ -43,7 +43,7 @@ export function creerApp() {
   });
 
   const jeton = (r: { headers: Record<string, unknown> }) => String(r.headers['x-jeton'] ?? '') || null;
-  const appeler = <T>(r: { headers: Record<string, unknown> }, action: string, p: unknown) => hote.executer(action, p, jeton(r)) as T;
+  const appeler = <T>(r: { headers: Record<string, unknown> }, action: string, p: unknown) => hote.executer(action, p, jeton(r), String(r.headers['x-affichee'] ?? '') || null) as T;
   /** Les fonctions qui lancent des processus ou écrivent du code sont réservées à l'administrateur. */
   const exigerAdmin = (r: { headers: Record<string, unknown> }) => {
     const c = appeler<Reponse<'session.contexte'>>(r, 'session.contexte', {});
@@ -90,11 +90,12 @@ export function creerApp() {
     writeFileSync(join(dossier, `${fiche.id}.spec.ts`), r.body.code);
     return { fichier: `tests/e2e/generes/${fiche.id}.spec.ts` };
   });
-  app.post<{ Body: { panne: Panne | null; cible: 'parcours' | 'generes' } }>('/api/qa/lancer', async (r) => {
+  app.post<{ Body: { panne: Panne | null; fiche: string | null } }>('/api/qa/lancer', async (r) => {
     exigerAdmin(r);
     const panne = r.body.panne ? [...lirePannes(r.body.panne)][0] : null;
     if (panne === undefined) throw erreur('INTROUVABLE');
-    return lancerSuite(panne, r.body.cible === 'generes' ? 'generes' : 'parcours');
+    if (r.body.fiche && !FICHES.some((f) => f.id === r.body.fiche)) throw erreur('INTROUVABLE');
+    return lancerSuite(panne, r.body.fiche ?? null);
   });
   app.get('/api/qa/etat', async (r) => {
     exigerAdmin(r);

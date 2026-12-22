@@ -22,14 +22,17 @@ const existante = ref<FactureCap | null>(null);
 const ecriture = ref<TransactionGL | null>(null);
 const vide = (): LigneFacture => ({ compte: '', commentaire: '', taxable: true, montant: 0 });
 const provenance = ref(false);
+const alertes = ref<string[]>([]);
 
-const { fiche, listes, modifie, enregistrer } = utiliserFiche<Required<SaisieFactureCap>>(
+const { fiche, listes, modifie, enregistrer: sauver } = utiliserFiche<Required<SaisieFactureCap>>(
   async (l) => {
     const date = contexte.value!.aujourdhui;
     const neuve = { fournisseur: '', noFacture: '', date, dateDue: ajouterJours(date, 30), terme: '', taxes: 'PARTIELLE' as const, commentaire: '', montantTotal: 0, lignes: [vide()] };
     if (!props.cle) {
-      const b = brouillonIA.prendre();
-      if (!b) return neuve;
+      const recu = brouillonIA.prendre();
+      if (!recu) return neuve;
+      const b = recu.saisie;
+      alertes.value = recu.alertes;
       provenance.value = true;
       const f = l.fournisseurs.find((x) => x.code === b.fournisseur);
       const jours = l.termes.find((t) => t.code === f?.terme)?.jours ?? 30;
@@ -44,6 +47,11 @@ const { fiche, listes, modifie, enregistrer } = utiliserFiche<Required<SaisieFac
   (f) => appeler('facturesCap.enregistrer', f),
 );
 const lecture = !!props.cle;
+/** Un brouillon de l'IA signalé par les contrôles ne s'enregistre qu'après une confirmation explicite. */
+async function enregistrer(): Promise<boolean> {
+  if (alertes.value.length && await demander(`Les contrôles avaient signalé : ${alertes.value.join(' ; ')}. Avez-vous vérifié ces points ?`, 'Vérifié, enregistrer', 'Revenir') !== 'Vérifié, enregistrer') return false;
+  return sauver();
+}
 const calcul = computed(() => calculerFacture(fiche.value?.lignes ?? [], fiche.value?.taxes ?? 'AUCUNE'));
 const affiche = computed(() => existante.value ? { sousTotal: existante.value.sousTotal, tps: existante.value.tps, tvq: existante.value.tvq, total: existante.value.total } : calcul.value);
 const ecart = computed(() => (fiche.value?.montantTotal ?? 0) - affiche.value.total);
@@ -72,6 +80,7 @@ async function annuler(): Promise<void> {
     <template v-if="fiche && listes">
       <p class="statut">Statut : <b>{{ existante?.statut ?? 'Nouvelle' }}</b><template v-if="existante"> · Solde : <b>{{ formater(existante.solde) }}</b></template></p>
       <p v-if="provenance" class="bandeau-ia"><Icone nom="ia" />Brouillon préparé par la saisie assistée. Vérifiez avant d'enregistrer.</p>
+      <ul v-if="alertes.length" class="alertes-ia"><li v-for="a in alertes" :key="a">{{ a }}</li></ul>
       <fieldset><legend>Contact</legend><div class="formulaire">
         <label for="fournisseur">Fournisseur :</label><ChampCode id="fournisseur" v-model="fiche.fournisseur" requis titre="Fournisseurs" :options="listes.fournisseurs.filter((f) => f.actif)" :lecture-seule="lecture" @choisi="fournisseurChoisi" />
         <label for="terme">Termes de paiement :</label><select id="terme" v-model="fiche.terme" class="requis" :disabled="lecture" @change="majEcheance"><option value="" /><option v-for="t in listes.termes" :key="t.code" :value="t.code">{{ t.description }}</option></select>

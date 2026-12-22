@@ -33,7 +33,7 @@ export const ia = {
   },
 };
 
-export interface EtatQA { enCours: boolean; panne: string | null; termines: number; total: number; dernier: string | null }
+export interface EtatQA { id: string | null; enCours: boolean; panne: string | null; termines: number; total: number; dernier: string | null }
 
 export const qa = {
   async rapports(): Promise<RapportQA[]> {
@@ -42,6 +42,6 @@ export const qa = {
     return r.ok ? (await r.json() as RapportQA[]) : [];
   },
   capture: (chemin: string) => (EDITION === 'locale' ? `./api/qa/captures/${chemin}` : `./rapports/${chemin}`),
-  lancer: (panne: string | null, cible: 'parcours' | 'generes') => requete<EtatQA>('qa/lancer', { panne, cible }),
+  lancer: (panne: string | null, fiche: string | null) => requete<EtatQA>('qa/lancer', { panne, fiche }),
   etat: () => requete<EtatQA>('qa/etat'),
 };

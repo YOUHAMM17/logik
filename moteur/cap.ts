@@ -1,7 +1,7 @@
 import type { Categorie, FactureCap, Fournisseur, GroupeTaxes, LigneFacture, LigneGL } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { ajouterJours } from './dates.ts';
-import { calculerFacture, formater, TAUX_TVQ } from './montants.ts';
+import { calculerFacture, estMontant, formater, TAUX_TVQ } from './montants.ts';
 import { CONTROLE, ecrire, exigerCompteActif, exigerDate, renverser, type Portee } from './ecritures.ts';
 
 const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -63,7 +63,7 @@ export function preparerFacture({ d, ctx }: Pick<Portee, 'd' | 'ctx'>, p: Saisie
   const lignes = p.lignes.filter((l) => l.compte || l.montant);
   if (lignes.length === 0) throw erreur('FACTURE_LIGNES');
   lignes.forEach((l, i) => {
-    if (!Number.isInteger(l.montant) || l.montant === 0) throw erreur('MONTANT', i + 1);
+    if (!estMontant(l.montant) || l.montant === 0) throw erreur('MONTANT', i + 1);
     const compte = exigerCompteActif(d, l.compte);
     if (!CATEGORIES_ACHAT.includes(compte.categorie) || ([CONTROLE.aRecevoir, CONTROLE.tpsARecevoir, CONTROLE.tvqARecevoir] as string[]).includes(l.compte)) {
       throw erreur('COMPTE_INTERDIT', compte.code, compte.nom);

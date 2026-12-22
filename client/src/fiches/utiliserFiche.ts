@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router';
 import { appeler } from '../api.ts';
 import { avertir } from '../boites.ts';
 import { fermerFenetre, signalerMaj } from '../fenetres.ts';
+import { erreur } from '../../../moteur/erreurs.ts';
 import type { Reponse } from '../../../moteur/index.ts';
 
 export type Listes = Reponse<'listes.lire'>;
@@ -27,6 +28,12 @@ export function utiliserFiche<T>(charger: (listes: Listes) => Promise<T> | T, sa
   /** Retourne vrai si l'enregistrement a réussi ; la fenêtre se ferme alors d'elle-même. */
   async function enregistrer(): Promise<boolean> {
     if (occupe || fiche.value === null) return false;
+    const invalide = document.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
+    if (invalide) {
+      await avertir(erreur('SAISIE_MONTANT', invalide.value));
+      invalide.focus();
+      return false;
+    }
     occupe = true;
     try {
       await sauver(fiche.value);
@@ -34,9 +41,11 @@ export function utiliserFiche<T>(charger: (listes: Listes) => Promise<T> | T, sa
       fermerFenetre(router);
       return true;
     } catch (e) {
+      // Après un succès, « occupe » reste vrai : un second clic ne doit pas inscrire deux fois.
+      occupe = false;
       await avertir(e);
       return false;
-    } finally { occupe = false; }
+    }
   }
   return { fiche, listes, modifie, enregistrer };
 }

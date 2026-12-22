@@ -156,6 +156,7 @@ legend { padding: 0 4px; font-weight: bold; }
 .onglets button[aria-selected='true'] { background: #fff; color: #000; margin-bottom: -1px; }
 .statut { margin: 0 0 6px; text-align: right; }
 .bandeau-ia { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 6px 10px; background: #fff1da; border: 1px solid #e0a348; }
+.alertes-ia { margin: 0 0 8px; padding: 6px 10px 6px 26px; background: #fdeaea; border: 1px solid #dba4a4; color: var(--refus); font-weight: bold; }
 .lignes { width: 100%; border-collapse: collapse; margin: 8px 0; }
 .lignes th { padding: 6px; background: var(--clair); color: var(--entete); text-align: left; }
 .lignes td { padding: 4px 6px; border-bottom: 1px solid #dcdedc; vertical-align: top; }

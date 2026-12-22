@@ -67,7 +67,7 @@ const ACTIONS = {
   'comptes.obtenir': lire(({ d }: Requete, p: { code: string }) => trouver(d.comptes.find((x) => x.code === p.code)), '10.10.101'),
   'comptes.enregistrer': muter(gl.enregistrerCompte, '10.10.101'),
   'comptes.detruire': muter(gl.detruireCompte, '10.10.101'),
-  'periodes.basculer': muter(gl.basculerPeriode, '10.10.103'),
+  'periodes.definir': muter(gl.definirPeriode, '10.10.103'),
   'budgets.enregistrer': muter(gl.enregistrerBudget, '10.10.110'),
   'transactions.obtenir': lire(({ d }: Requete, p: { no: number }) => trouver(d.transactions.find((x) => x.no === p.no)), '10.20.201'),
   'transactions.enregistrer': muter(gl.enregistrerTransaction, '10.20.201'),
@@ -149,7 +149,7 @@ export function ouvrirSession(etat: Etat, ctx: Contexte, p: { utilisateur: strin
 }
 
 /** Point d'entrée unique du moteur, identique dans le navigateur et sur le serveur. */
-export function executer(etat: Etat, ctx: Contexte, action: string, parametres: unknown, jeton: string | null): { resultat: unknown; mutation: boolean } {
+export function executer(etat: Etat, ctx: Contexte, action: string, parametres: unknown, jeton: string | null, affichee: string | null = null): { resultat: unknown; mutation: boolean } {
   if (ctx.pannes.has('indisponible')) throw erreur('INDISPONIBLE');
   if (!Object.hasOwn(ACTIONS, action)) throw erreur('INTROUVABLE');
   const definition = ACTIONS[action as NomAction] as Definition<Action>;
@@ -157,6 +157,8 @@ export function executer(etat: Etat, ctx: Contexte, action: string, parametres: 
   const duree = ctx.pannes.has('session') ? DUREE_SESSION_EN_PANNE : DUREE_SESSION;
   const utilisateur = etat.utilisateurs.find((u) => u.code === session?.utilisateur && u.actif);
   if (!session || !utilisateur || ctx.maintenant - session.creeLe > duree) throw erreur('SESSION');
+  // La fenêtre annonce ce qu'elle affiche : on n'écrit jamais ailleurs que là où l'utilisateur croit être.
+  if (affichee && affichee !== `${session.environnement}/${session.compagnie}`) throw erreur('AUTRE_FENETRE');
   if (definition.pgm) exigerAcces(utilisateur, ctx, definition.pgm);
   const d = etat.environnements[session.environnement][session.compagnie]!;
   const resultat = definition.faire({ etat, d, ctx, session, utilisateur }, (parametres ?? {}) as never);

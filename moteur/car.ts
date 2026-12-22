@@ -1,7 +1,7 @@
 import type { Client, FactureCar, GroupeTaxes, LigneGL } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { ajouterJours } from './dates.ts';
-import { calculerFacture, formater, TAUX_TVQ } from './montants.ts';
+import { calculerFacture, estMontant, formater, TAUX_TVQ } from './montants.ts';
 import { CONTROLE, ecrire, exigerCompteActif, exigerDate, renverser, type Portee } from './ecritures.ts';
 
 export function enregistrerClient({ d, ctx }: Portee, p: { client: Client; creation: boolean }): Client {
@@ -50,7 +50,7 @@ export function enregistrerFactureCar(portee: Portee, p: SaisieFactureCar): Fact
   if (p.lignes.length === 0) throw erreur('FACTURE_LIGNES');
   const lignes = p.lignes.map((l, i) => {
     const montant = Math.round(l.quantite * l.prix);
-    if (!Number.isFinite(montant) || montant <= 0) throw erreur('MONTANT', i + 1);
+    if (!estMontant(montant) || montant <= 0) throw erreur('MONTANT', i + 1);
     const compte = exigerCompteActif(d, l.compte);
     if (compte.categorie !== 'Revenu') throw erreur('COMPTE_INTERDIT', compte.code, compte.nom);
     return { ...l, montant };
@@ -93,7 +93,7 @@ export function encaisser(portee: Portee, p: { date: string; client: string; mon
   exigerDate(p.date, 'Date');
   const client = d.clients.find((c) => c.code === p.client.trim().toUpperCase());
   if (!client) throw erreur('CLIENT_INCONNU', p.client);
-  if (!Number.isInteger(p.montant) || p.montant <= 0) throw erreur('ENCAISSEMENT_VIDE');
+  if (!estMontant(p.montant) || p.montant <= 0) throw erreur('ENCAISSEMENT_VIDE');
   const appliquees = p.factures.filter((x) => x.montant !== 0);
   let applique = 0;
   for (const a of appliquees) {

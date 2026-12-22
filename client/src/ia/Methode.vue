@@ -16,7 +16,7 @@ const roles = [
   { qui: 'Les contrôles', quoi: "Compilateur strict, tests, invariants comptables. Ils tranchent : une affirmation sans preuve exécutée ne compte pas." },
 ];
 const decisions = [
-  ["L'IA propose, le code contrôle, l'humain approuve", "Une facture lue par l'IA passe par les mêmes règles que la saisie manuelle. Un montant absent du texte est refusé."],
+  ["L'IA propose, le code contrôle, l'humain approuve", "Une facture lue par l'IA passe par les mêmes règles que la saisie manuelle. Un montant absent du texte est signalé, et l'enregistrement exige alors une confirmation."],
   ["Le code trouve, l'IA explique", "Les écarts entre environnements sont calculés, jamais devinés. Une explication qui cite une transaction inexistante est écartée."],
   ['Le tri ne connaît pas la panne', "Le nom de la panne simulée n'est jamais transmis aux règles ni à l'IA. Un test le vérifie."],
   ['On dit toujours d\'où vient une réponse', "Direct, enregistré ou secours : la mention est affichée au-dessus de chaque résultat."],
@@ -38,6 +38,7 @@ const decisions = [
       <li>Les éléments grisés des menus sont là pour la fidélité ; ils ne sont pas programmés.</li>
       <li>Les taux de récupération des taxes sont fictifs.</li>
       <li>Il n'y a pas de vraie authentification : les profils servent à la démonstration.</li>
+      <li>Un encaissement non distribué ne peut pas être appliqué plus tard : il faut l'annuler et le ressaisir.</li>
       <li>Logik n'est pas conçu pour de vraies données comptables.</li>
     </ul>
     <p>Code source : <a href="https://github.com/YOUHAMM17/logik" target="_blank" rel="noopener">github.com/YOUHAMM17/logik</a></p>

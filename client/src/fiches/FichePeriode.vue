@@ -9,7 +9,7 @@ const [annee, mois] = (props.cle ?? '').split('-').map(Number) as [number, numbe
 let depart = true;
 const { fiche, modifie, enregistrer } = utiliserFiche(
   (l) => { depart = l.periodes.find((p) => p.annee === annee && p.mois === mois)?.ouverte ?? true; return { ouverte: depart }; },
-  (f) => (f.ouverte === depart ? Promise.resolve() : appeler('periodes.basculer', { annee, mois })),
+  (f) => (f.ouverte === depart ? Promise.resolve() : appeler('periodes.definir', { annee, mois, ouverte: f.ouverte })),
 );
 </script>
 

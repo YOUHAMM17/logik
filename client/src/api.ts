@@ -9,10 +9,29 @@ export const EDITION: 'web' | 'locale' = import.meta.env.MODE === 'web' ? 'web' 
 const CLE_JETON = 'logik.jeton';
 const CLE_ETAT = 'logik.etat';
 
+/**
+ * Chaque onglet garde sa propre session : on peut comparer Acceptation et Test côte à côte.
+ * Un nouvel onglet reprend la dernière session ouverte ; une fiche hérite de celle de sa fenêtre.
+ */
 export const jeton = {
-  lire: () => localStorage.getItem(CLE_JETON),
-  ecrire: (j: string | null) => (j ? localStorage.setItem(CLE_JETON, j) : localStorage.removeItem(CLE_JETON)),
+  lire(): string | null {
+    const propre = sessionStorage.getItem(CLE_JETON);
+    if (propre) return propre;
+    const dernier = localStorage.getItem(CLE_JETON);
+    if (dernier) sessionStorage.setItem(CLE_JETON, dernier);
+    return dernier;
+  },
+  ecrire(j: string | null): void {
+    const ancien = sessionStorage.getItem(CLE_JETON);
+    if (j) { sessionStorage.setItem(CLE_JETON, j); localStorage.setItem(CLE_JETON, j); return; }
+    sessionStorage.removeItem(CLE_JETON);
+    if (localStorage.getItem(CLE_JETON) === ancien) localStorage.removeItem(CLE_JETON);
+  },
 };
+
+/** « environnement/compagnie » affiché par cette fenêtre, joint à chaque demande. */
+let affichee: string | null = null;
+export function annoncerAffichage(a: string | null): void { affichee = a; }
 
 /** Édition web : le moteur tourne dans la page, l'état vit dans le stockage local du visiteur. */
 const hote = EDITION === 'web'
@@ -27,31 +46,41 @@ const hote = EDITION === 'web'
     )
   : null;
 
-const auditeurs = new Set<() => void>();
-export function surSessionExpiree(f: () => void): void { auditeurs.add(f); }
+type Rupture = 'session' | 'compagnie';
+const auditeurs = new Set<(r: Rupture) => void>();
+/** Prévient quand la fenêtre ne correspond plus à rien : session expirée, ou compagnie changée ailleurs. */
+export function surRupture(f: (r: Rupture) => void): void { auditeurs.add(f); }
+function signalerRupture(e: unknown): void {
+  const statut = e instanceof ErreurMetier ? e.statut : 0;
+  if (statut === 401 || statut === 409) auditeurs.forEach((f) => f(statut === 401 ? 'session' : 'compagnie'));
+}
 
 export async function requete<T>(chemin: string, corps?: unknown): Promise<T> {
   let reponse: Response;
   try {
     reponse = await fetch(`./api/${chemin}`, {
       method: corps === undefined ? 'GET' : 'POST',
-      headers: { ...(corps === undefined ? {} : { 'content-type': 'application/json' }), 'x-jeton': jeton.lire() ?? '' },
+      headers: { ...(corps === undefined ? {} : { 'content-type': 'application/json' }), 'x-jeton': jeton.lire() ?? '', 'x-affichee': affichee ?? '' },
       ...(corps === undefined ? {} : { body: JSON.stringify(corps) }),
     });
   } catch {
     throw new ErreurMetier(9000, 'Le serveur Logik ne répond pas. Vérifiez que « npm start » est toujours actif.', 503);
   }
   const contenu = await reponse.json().catch(() => null) as { code?: number; message?: string } | null;
-  if (!reponse.ok) throw new ErreurMetier(contenu?.code ?? 9000, contenu?.message ?? `Erreur ${reponse.status}`, reponse.status);
+  if (!reponse.ok) {
+    const e = new ErreurMetier(contenu?.code ?? 9000, contenu?.message ?? `Erreur ${reponse.status}`, reponse.status);
+    signalerRupture(e);
+    throw e;
+  }
   return contenu as T;
 }
 
 export async function appeler<K extends NomAction>(action: K, parametres: Parametres<K>): Promise<Reponse<K>> {
+  if (!hote) return requete<Reponse<K>>(`moteur/${action}`, parametres);
   try {
-    if (hote) return hote.executer(action, parametres, jeton.lire()) as Reponse<K>;
-    return await requete<Reponse<K>>(`moteur/${action}`, parametres);
+    return hote.executer(action, parametres, jeton.lire(), affichee) as Reponse<K>;
   } catch (e) {
-    if (e instanceof ErreurMetier && e.statut === 401) auditeurs.forEach((f) => f());
+    signalerRupture(e);
     throw e;
   }
 }

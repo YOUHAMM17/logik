@@ -1,6 +1,7 @@
 import type { DonneesCompagnie, Etat, FactureCap, FactureCar } from './types.ts';
 import { erreur } from './erreurs.ts';
 import { joursEntre } from './dates.ts';
+import { formater } from './montants.ts';
 
 export type TypeColonne = 'texte' | 'montant' | 'date' | 'nombre' | 'icone';
 export interface ColonneGrille { cle: string; titre: string; type: TypeColonne; largeur: number }
@@ -145,6 +146,10 @@ function correspond(valeur: Cellule, type: TypeColonne, f: Filtre): boolean {
     if (f.operateur === '>=') return reel >= nombre;
     if (f.operateur === '<=') return reel <= nombre;
     if (f.operateur === '=') return reel === nombre;
+    // « Contient » et « commence par » portent sur le montant tel qu'il est affiché.
+    const serre = (t: string) => t.replace(/[\s\u00a0]/g, '').replace('.', ',');
+    const affiche = serre(type === 'montant' ? formater(Number(valeur)) : String(valeur));
+    return f.operateur === 'COMMENCE PAR' ? affiche.startsWith(serre(cherche)) : affiche.includes(serre(cherche));
   }
   const a = normaliser(String(valeur));
   const b = normaliser(cherche);

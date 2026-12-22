@@ -26,6 +26,7 @@ export const MESSAGES = {
   LIGNE_DEUX_COTES: [9009, 'La ligne {0} ne peut pas avoir un débit et un crédit.'],
   COMPTE_CONTROLE: [9010, "Impossible de détruire ou rendre inactif le compte GL {0}, il est utilisé dans : {1}."],
   COMPTE_MOUVEMENT: [9011, 'Impossible de détruire le compte GL {0}, il contient des transactions.'],
+  COMPTE_AUXILIAIRE: [9012, 'Le compte {0} est tenu par un auxiliaire. Passez par les factures et les paiements.'],
   FOURNISSEUR_INCONNU: [9020, "Le fournisseur '{0}' n'existe pas."],
   FOURNISSEUR_INACTIF: [9021, 'Le fournisseur {0} est inactif.'],
   FOURNISSEUR_UTILISE: [9022, 'Impossible de détruire le fournisseur {0}, il possède des transactions.'],
@@ -39,6 +40,8 @@ export const MESSAGES = {
   TVQ: [9031, 'Format invalide pour le numéro de TVQ (10 chiffres, TQ, 4 chiffres).'],
   NEQ: [9032, "Le numéro d'entreprise du Québec doit avoir 10 chiffres et commencer par 11, 22, 33 ou 88."],
   COURRIEL: [9033, 'Adresse de courriel invalide.'],
+  SAISIE_MONTANT: [9034, "« {0} » n'est pas un montant valide. Exemple : 1 234,56."],
+  EXERCICE: [9035, 'Ce rapport porte sur un seul exercice : choisissez deux périodes de la même année.'],
   PAIEMENT_VIDE: [9040, 'Sélectionnez au moins une facture à payer.'],
   FACTURE_NON_PAYABLE: [9041, "La facture {0} n'est plus à payer."],
   DEJA_ANNULE: [9042, '{0} est déjà annulé.'],
@@ -52,6 +55,7 @@ export const MESSAGES = {
   INTROUVABLE: [9060, "L'enregistrement demandé est introuvable."],
   SOI_MEME: [9070, 'Vous ne pouvez pas modifier votre propre accès.'],
   SESSION: [9401, 'Votre session est expirée.'],
+  AUTRE_FENETRE: [9402, 'La compagnie active a changé dans une autre fenêtre. Rien n\'a été enregistré.'],
   DROITS: [9403, "Vous n'avez pas accès à cet écran ({0})."],
   INDISPONIBLE: [9503, "Erreur temporaire de l'application. Veuillez réessayer plus tard."],
 } as const satisfies Record<string, readonly [number, string]>;
@@ -61,6 +65,6 @@ export type CleMessage = keyof typeof MESSAGES;
 export function erreur(cle: CleMessage, ...valeurs: (string | number)[]): ErreurMetier {
   const [code, gabarit] = MESSAGES[cle];
   const texte = gabarit.replace(/\{(\d)\}/g, (_, i: string) => String(valeurs[Number(i)] ?? ''));
-  const statut = cle === 'SESSION' ? 401 : cle === 'DROITS' ? 403 : cle === 'INDISPONIBLE' ? 503 : 422;
+  const statut = cle === 'SESSION' ? 401 : cle === 'AUTRE_FENETRE' ? 409 : cle === 'DROITS' ? 403 : cle === 'INDISPONIBLE' ? 503 : 422;
   return new ErreurMetier(code, texte, statut);
 }

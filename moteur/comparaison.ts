@@ -44,27 +44,27 @@ export function comparer(acceptation: DonneesCompagnie, test: DonneesCompagnie, 
     return Object.keys(valeurs).length;
   };
 
-  let comptesVerifies = 0;
   let valeursVerifiees = 0;
   const examines = new Map<string, string>();
+  /** Parcourt les comptes des deux côtés : un compte créé seulement dans Test est un écart, pas un oubli. */
+  const parcourir = <L extends { code: string; nom: string }>(cote1: L[], cote2: L[], valeurs: (l: L | undefined) => Record<string, number>) => {
+    const [ma, mb] = [new Map(cote1.map((l) => [l.code, l])), new Map(cote2.map((l) => [l.code, l]))];
+    for (const code of [...new Set([...ma.keys(), ...mb.keys()])].sort()) {
+      const [x, y] = [ma.get(code), mb.get(code)];
+      const nom = (x ?? y)!.nom;
+      examines.set(code, nom);
+      const [vx, vy] = [valeurs(x), valeurs(y)];
+      valeursVerifiees += noter(code, nom, Object.fromEntries(Object.keys(vx).map((k) => [k, [vx[k]!, vy[k]!] as [number, number]])));
+    }
+  };
   if (rapport === 'balance') {
-    const autres = new Map(calculerSoldes(test, criteres).map((s) => [s.code, s]));
-    for (const s of calculerSoldes(acceptation, criteres)) {
-      const o = autres.get(s.code) ?? { ouverture: 0, debit: 0, credit: 0, fin: 0 };
-      comptesVerifies++;
-      examines.set(s.code, s.nom);
-      valeursVerifiees += noter(s.code, s.nom, {
-        "Solde d'ouverture": [s.ouverture, o.ouverture], Débit: [s.debit, o.debit], Crédit: [s.credit, o.credit], 'Solde de fin': [s.fin, o.fin],
-      });
-    }
+    parcourir(calculerSoldes(acceptation, criteres), calculerSoldes(test, criteres), (l) => ({
+      "Solde d'ouverture": l?.ouverture ?? 0, Débit: l?.debit ?? 0, Crédit: l?.credit ?? 0, 'Solde de fin': l?.fin ?? 0,
+    }));
   } else {
-    const autres = new Map(calculerResultats(test, criteres).map((s) => [s.code, s]));
-    for (const s of calculerResultats(acceptation, criteres)) {
-      const o = autres.get(s.code) ?? { budget: 0, cumulatif: 0, disponible: 0 };
-      comptesVerifies++;
-      examines.set(s.code, s.nom);
-      valeursVerifiees += noter(s.code, s.nom, { 'Budget annuel': [s.budget, o.budget], Cumulatif: [s.cumulatif, o.cumulatif], Disponible: [s.disponible, o.disponible] });
-    }
+    parcourir(calculerResultats(acceptation, criteres), calculerResultats(test, criteres), (l) => ({
+      'Budget annuel': l?.budget ?? 0, Cumulatif: l?.cumulatif ?? 0, Disponible: l?.disponible ?? 0,
+    }));
   }
 
   // Les transactions sont comparées même quand les totaux concordent : deux écarts peuvent se compenser.
@@ -97,6 +97,6 @@ export function comparer(acceptation: DonneesCompagnie, test: DonneesCompagnie, 
 
   return {
     rapport, compagnie: acceptation.nom, criteres, conforme: colonnes.length === 0 && transactions.length === 0,
-    comptesVerifies, valeursVerifiees, transactionsVerifiees: numeros.length, colonnes, transactions, compensations,
+    comptesVerifies: examines.size, valeursVerifiees, transactionsVerifiees: numeros.length, colonnes, transactions, compensations,
   };
 }

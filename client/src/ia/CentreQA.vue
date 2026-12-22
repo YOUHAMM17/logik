@@ -26,7 +26,7 @@ async function charger(selection?: string | null): Promise<void> {
 function choisir(id: string | null): void { choisi.value = id; triage.value = null; }
 
 async function lancer(): Promise<void> {
-  try { etat.value = await qa.lancer(panne.value || null, 'parcours'); suivre(); } catch (e) { await avertir(e); }
+  try { etat.value = await qa.lancer(panne.value || null, null); suivre(); } catch (e) { await avertir(e); }
 }
 function suivre(): void {
   minuterie = window.setTimeout(async () => {

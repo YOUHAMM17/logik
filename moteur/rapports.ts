@@ -34,6 +34,14 @@ export function validerCriteres(c: Criteres): void {
   if (!forme.test(c.aPeriode) || c.aPeriode < c.dePeriode) throw erreur('DATE', 'À la période');
 }
 
+/** Ces rapports séparent l'exercice courant des précédents : une plage à cheval n'aurait pas de sens. */
+const UN_SEUL_EXERCICE = ['balance', 'etatResultats', 'bilan', 'analyseComptes'];
+
+export function validerPourRapport(cle: string, c: Criteres): void {
+  validerCriteres(c);
+  if (UN_SEUL_EXERCICE.includes(cle) && c.dePeriode.slice(0, 4) !== c.aPeriode.slice(0, 4)) throw erreur('EXERCICE');
+}
+
 /**
  * Soldes par compte. Les revenus et dépenses repartent à zéro à chaque exercice ;
  * le résultat des exercices précédents est reporté à l'avoir, ce qui garde la balance équilibrée.
@@ -85,7 +93,31 @@ const M = (titre: string): ColonneRapport => ({ titre, type: 'montant' });
 
 type Producteur = (d: DonneesCompagnie, c: Criteres, aujourdhui: string) => Pick<Rapport, 'titre' | 'colonnes' | 'lignes'>;
 
-function age(factures: (FactureCap | FactureCar)[], tiers: (f: FactureCap | FactureCar) => string, noms: Map<string, string>, jour: string): LigneRapport[] {
+interface Mouvement { date: string; tiers: string; numero: string; sousTotal: number; tps: number; tvq: number; total: number }
+
+/**
+ * Journal auxiliaire : une facture annulée reste dans son mois, et son annulation paraît
+ * en négatif dans le mois où elle a été faite. Le total concorde ainsi avec le grand livre.
+ */
+function journal(d: DonneesCompagnie, c: Criteres, factures: { f: FactureCap | FactureCar; tiers: string; numero: string }[]): LigneRapport[] {
+  const dans = (periode: string) => periode >= c.dePeriode && periode <= c.aPeriode;
+  const annulations = new Map(d.transactions.filter((t) => t.renverse !== undefined).map((t) => [t.renverse!, t]));
+  const mouvements: Mouvement[] = [];
+  for (const { f, tiers, numero } of factures) {
+    if (dans(f.periode)) mouvements.push({ date: f.date, tiers, numero, sousTotal: f.sousTotal, tps: f.tps, tvq: f.tvq, total: f.total });
+    const annulation = f.statut === 'Annulée' ? annulations.get(f.transaction) : undefined;
+    if (annulation && dans(annulation.periode)) {
+      mouvements.push({ date: annulation.date, tiers, numero: `${numero} (annulation)`, sousTotal: -f.sousTotal, tps: -f.tps, tvq: -f.tvq, total: -f.total });
+    }
+  }
+  mouvements.sort((a, b) => a.date.localeCompare(b.date) || a.numero.localeCompare(b.numero));
+  return [
+    ...mouvements.map((m): LigneRapport => ({ genre: 'ligne', valeurs: [m.date, m.tiers, m.numero, m.sousTotal, m.tps, m.tvq, m.total] })),
+    { genre: 'total', valeurs: ['', '', 'TOTAL', somme(mouvements, (m) => m.sousTotal), somme(mouvements, (m) => m.tps), somme(mouvements, (m) => m.tvq), somme(mouvements, (m) => m.total)] },
+  ];
+}
+
+function age(factures: (FactureCap | FactureCar)[], tiers: (f: FactureCap | FactureCar) => string, noms: Map<string, string>, jour: string, nonDistribue = new Map<string, number>()): LigneRapport[] {
   const lignes: LigneRapport[] = [];
   const totaux = [0, 0, 0, 0, 0];
   const groupes = Map.groupBy(factures.filter((f) => f.solde !== 0), tiers);
@@ -100,8 +132,22 @@ function age(factures: (FactureCap | FactureCar)[], tiers: (f: FactureCap | Fact
     tranches.forEach((v, i) => { totaux[i]! += v; });
     lignes.push({ genre: 'ligne', valeurs: [code, noms.get(code) ?? code, ...tranches] });
   }
+  // Argent reçu mais pas encore appliqué à une facture : il réduit déjà le compte de contrôle.
+  for (const [code, montant] of nonDistribue) {
+    totaux[0]! -= montant;
+    totaux[4]! -= montant;
+    lignes.push({ genre: 'ligne', valeurs: [code, `${noms.get(code) ?? code} - encaissement non distribué`, -montant, 0, 0, 0, -montant] });
+  }
   lignes.push({ genre: 'total', valeurs: ['', 'TOTAL', ...totaux] });
   return lignes;
+}
+function nonDistribues(d: DonneesCompagnie): Map<string, number> {
+  const parClient = new Map<string, number>();
+  for (const e of d.encaissements) {
+    const reste = e.annule ? 0 : e.montant - somme(e.factures, (f) => f.montant);
+    if (reste) parClient.set(e.client, (parClient.get(e.client) ?? 0) + reste);
+  }
+  return parClient;
 }
 const COLONNES_AGE = (code: string) => [T(code), T('Nom'), M('Courant'), M('1 à 30 jours'), M('31 à 60 jours'), M('61 jours et plus'), M('Total')];
 
@@ -207,25 +253,17 @@ const PRODUCTEURS: Record<string, Producteur> = {
     return { titre: 'Journal GL', colonnes: [T('Code GL'), T('Nom'), T('Description'), M('Débit'), M('Crédit')], lignes };
   },
 
-  journalAchats: (d, c) => {
-    const f = d.facturesCap.filter((x) => x.statut !== 'Annulée' && x.periode >= c.dePeriode && x.periode <= c.aPeriode).sort((a, b) => a.date.localeCompare(b.date) || a.no - b.no);
-    return {
-      titre: 'Journal des achats',
-      colonnes: [{ titre: 'Date', type: 'date' }, T('# Fourn.'), T('No facture'), M('Sous-total'), M('TPS'), M('TVQ'), M('Total')],
-      lignes: [...f.map((x): LigneRapport => ({ genre: 'ligne', valeurs: [x.date, x.fournisseur, x.noFacture, x.sousTotal, x.tps, x.tvq, x.total] })),
-        { genre: 'total', valeurs: ['', '', 'TOTAL', somme(f, (x) => x.sousTotal), somme(f, (x) => x.tps), somme(f, (x) => x.tvq), somme(f, (x) => x.total)] }],
-    };
-  },
+  journalAchats: (d, c) => ({
+    titre: 'Journal des achats',
+    colonnes: [{ titre: 'Date', type: 'date' }, T('# Fourn.'), T('No facture'), M('Sous-total'), M('TPS'), M('TVQ'), M('Total')],
+    lignes: journal(d, c, d.facturesCap.map((f) => ({ f, tiers: f.fournisseur, numero: f.noFacture }))),
+  }),
 
-  journalVentes: (d, c) => {
-    const f = d.facturesCar.filter((x) => x.statut !== 'Annulée' && x.periode >= c.dePeriode && x.periode <= c.aPeriode).sort((a, b) => a.no - b.no);
-    return {
-      titre: 'Journal des ventes',
-      colonnes: [{ titre: 'Date', type: 'date' }, T('No client'), T('No facture'), M('Sous-total'), M('TPS'), M('TVQ'), M('Total')],
-      lignes: [...f.map((x): LigneRapport => ({ genre: 'ligne', valeurs: [x.date, x.client, String(x.no), x.sousTotal, x.tps, x.tvq, x.total] })),
-        { genre: 'total', valeurs: ['', '', 'TOTAL', somme(f, (x) => x.sousTotal), somme(f, (x) => x.tps), somme(f, (x) => x.tvq), somme(f, (x) => x.total)] }],
-    };
-  },
+  journalVentes: (d, c) => ({
+    titre: 'Journal des ventes',
+    colonnes: [{ titre: 'Date', type: 'date' }, T('No client'), T('No facture'), M('Sous-total'), M('TPS'), M('TVQ'), M('Total')],
+    lignes: journal(d, c, d.facturesCar.map((f) => ({ f, tiers: f.client, numero: String(f.no) }))),
+  }),
 
   agePayer: (d, _c, jour) => ({
     titre: 'Âge des comptes à payer', colonnes: COLONNES_AGE('# Fourn.'),
@@ -233,7 +271,7 @@ const PRODUCTEURS: Record<string, Producteur> = {
   }),
   ageRecevoir: (d, _c, jour) => ({
     titre: 'Âge des comptes à recevoir', colonnes: COLONNES_AGE('No client'),
-    lignes: age(d.facturesCar, (f) => (f as FactureCar).client, new Map(d.clients.map((x) => [x.code, x.nom])), jour),
+    lignes: age(d.facturesCar, (f) => (f as FactureCar).client, new Map(d.clients.map((x) => [x.code, x.nom])), jour, nonDistribues(d)),
   }),
 };
 
@@ -243,7 +281,7 @@ export const RAPPORTS_DU_JOUR = ['planComptable', 'agePayer', 'ageRecevoir'];
 export function produireRapport(d: DonneesCompagnie, cle: string, c: Criteres, aujourdhui: string): Rapport {
   const producteur = PRODUCTEURS[cle];
   if (!producteur) throw erreur('INTROUVABLE');
-  validerCriteres(c);
+  validerPourRapport(cle, c);
   const sousTitre = RAPPORTS_DU_JOUR.includes(cle) ? `Au ${aujourdhui}` : `De la période ${libellePeriode(c.dePeriode)} à la période ${libellePeriode(c.aPeriode)}`;
   return { cle, compagnie: d.nom, sousTitre, genereLe: aujourdhui, ...producteur(d, c, aujourdhui) };
 }

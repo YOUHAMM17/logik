@@ -1,6 +1,7 @@
 import type { Compte, LigneGL } from './types.ts';
 import { erreur } from './erreurs.ts';
-import { ecrire, renverser, usageControle, type Portee } from './ecritures.ts';
+import { estMontant } from './montants.ts';
+import { COMPTES_AUXILIAIRES, ecrire, renverser, usageControle, type Portee } from './ecritures.ts';
 
 export function enregistrerCompte({ d }: Portee, p: { compte: Compte; creation: boolean }): Compte {
   const c = { ...p.compte, code: p.compte.code.trim(), nom: p.compte.nom.trim() };
@@ -36,6 +37,10 @@ export function detruireCompte({ d }: Portee, p: { code: string }): { code: stri
 
 export function enregistrerTransaction(portee: Portee, p: { date: string; description: string; lignes: LigneGL[] }) {
   if (!p.description.trim()) throw erreur('VIDE', 'Description');
+  p.lignes.forEach((l, i) => {
+    if (COMPTES_AUXILIAIRES.includes(l.compte)) throw erreur('COMPTE_AUXILIAIRE', l.compte);
+    if (l.compte && !l.debit && !l.credit) throw erreur('MONTANT', i + 1);
+  });
   return ecrire(portee, { ...p, source: 'JG', reference: '' });
 }
 
@@ -46,16 +51,17 @@ export function renverserTransaction(portee: Portee, p: { no: number }) {
   return renverser(portee, p.no, `Renversement - ${origine.description}`);
 }
 
-export function basculerPeriode({ d }: Portee, p: { annee: number; mois: number }) {
+/** Reçoit l'état voulu, jamais une bascule : répéter la demande donne le même résultat. */
+export function definirPeriode({ d }: Portee, p: { annee: number; mois: number; ouverte: boolean }) {
   const periode = d.periodes.find((x) => x.annee === p.annee && x.mois === p.mois);
   if (!periode) throw erreur('INTROUVABLE');
-  periode.ouverte = !periode.ouverte;
+  periode.ouverte = p.ouverte;
   return periode;
 }
 
 export function enregistrerBudget({ d }: Portee, p: { compte: string; montant: number }) {
   if (!d.comptes.some((c) => c.code === p.compte)) throw erreur('COMPTE_INCONNU', p.compte);
-  if (!Number.isInteger(p.montant)) throw erreur('MONTANT', 1);
+  if (!estMontant(p.montant)) throw erreur('MONTANT', 1);
   d.budgets[p.compte] = p.montant;
   return p;
 }

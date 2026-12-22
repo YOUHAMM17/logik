@@ -32,9 +32,11 @@ async function generer(): Promise<void> {
 async function approuver(): Promise<void> {
   try {
     await requete('tests/approuver', { fiche: cle.value, code: code.value });
-    etat.value = await qa.lancer(null, 'generes');
+    etat.value = await qa.lancer(null, cle.value);
+    const { id } = etat.value;
     while (etat.value.enCours) { await new Promise((r) => setTimeout(r, 700)); etat.value = await qa.etat(); }
-    resultat.value = (await qa.rapports()).find((r) => r.id === etat.value!.dernier) ?? null;
+    resultat.value = (await qa.rapports()).find((r) => r.id === id) ?? null;
+    if (!resultat.value) throw new Error("L'exécution n'a produit aucun rapport.");
   } catch (e) { await avertir(e); } finally { etat.value = null; }
 }
 </script>
@@ -67,7 +69,7 @@ async function approuver(): Promise<void> {
       <template v-if="EDITION === 'locale'">
         <label class="case"><input v-model="relu" type="checkbox" /> J'ai relu ce code et j'autorise son exécution sur ce poste.</label>
         <button class="bouton principal" :disabled="!pret || !!etat" @click="approuver"><Icone nom="jouer" />{{ etat ? 'Exécution en cours…' : 'Approuver et exécuter' }}</button>
-        <p v-if="resultat" class="verdict" :class="resultat.echecs.length ? 'refus' : 'ok'" role="status"><b>{{ resultat.echecs.length ? 'ÉCHEC' : 'RÉUSSI' }}</b> {{ resultat.echecs[0]?.message ?? `Test exécuté en ${(resultat.dureeMs / 1000).toFixed(1).replace('.', ',')} s et ajouté à la suite.` }}</p>
+        <p v-if="resultat" class="verdict" :class="resultat.echecs.length ? 'refus' : 'ok'" role="status"><b>{{ resultat.echecs.length ? 'ÉCHEC' : 'RÉUSSI' }}</b> {{ resultat.echecs[0]?.message ?? `Test exécuté en ${(resultat.dureeMs / 1000).toFixed(1).replace('.', ',')} s. Il fait maintenant partie de « npm run test:e2e ».` }}</p>
       </template>
       <p v-else class="aide">L'exécution demande l'édition locale. Ces quatre tests ont été exécutés avec succès avant la publication.</p>
     </template>
