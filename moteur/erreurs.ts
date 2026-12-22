@@ -1,0 +1,66 @@
+/** Erreur métier affichée dans la boîte AVERTISSEMENT, avec un numéro stable pour les tests. */
+export class ErreurMetier extends Error {
+  readonly code: number;
+  readonly statut: number;
+  constructor(code: number, message: string, statut = 422) {
+    super(message);
+    this.name = 'ErreurMetier';
+    this.code = code;
+    this.statut = statut;
+  }
+}
+
+/**
+ * Catalogue unique des messages. Les numéros sont propres à Logik (série 9000).
+ * Un test vérifie que chaque numéro n'apparaît qu'une fois.
+ */
+export const MESSAGES = {
+  VIDE: [9001, "'{0}' ne doit pas être vide."],
+  EXISTE: [9002, "Le code '{0}' existe déjà."],
+  DATE: [9003, "'{0}' n'est pas une date valide (AAAA-MM-JJ)."],
+  PERIODE_FERMEE: [9004, 'La période {0} est fermée ou inexistante.'],
+  COMPTE_INCONNU: [9005, "Le compte GL '{0}' n'existe pas."],
+  COMPTE_INACTIF: [9006, 'Le compte GL {0} est inactif.'],
+  NON_BALANCEE: [9007, "La transaction n'est pas balancée. Solde : {0}."],
+  LIGNES: [9008, 'La transaction doit contenir au moins deux lignes.'],
+  LIGNE_DEUX_COTES: [9009, 'La ligne {0} ne peut pas avoir un débit et un crédit.'],
+  COMPTE_CONTROLE: [9010, "Impossible de détruire ou rendre inactif le compte GL {0}, il est utilisé dans : {1}."],
+  COMPTE_MOUVEMENT: [9011, 'Impossible de détruire le compte GL {0}, il contient des transactions.'],
+  FOURNISSEUR_INCONNU: [9020, "Le fournisseur '{0}' n'existe pas."],
+  FOURNISSEUR_INACTIF: [9021, 'Le fournisseur {0} est inactif.'],
+  FOURNISSEUR_UTILISE: [9022, 'Impossible de détruire le fournisseur {0}, il possède des transactions.'],
+  FACTURE_DOUBLE: [9023, 'La facture {0} existe déjà pour ce fournisseur.'],
+  FACTURE_TOTAL: [9024, 'Le montant total ({0}) ne correspond pas à la somme des lignes et des taxes ({1}).'],
+  FACTURE_LIGNES: [9025, 'La facture doit contenir au moins une ligne.'],
+  FACTURE_PAYEE: [9026, "Impossible d'annuler la facture {0}, un paiement y est appliqué."],
+  MONTANT: [9027, 'Le montant de la ligne {0} est invalide.'],
+  COMPTE_INTERDIT: [9028, "Le compte {0} ({1}) ne peut pas recevoir une ligne de facture."],
+  TPS: [9030, 'Format invalide pour le numéro de TPS (9 chiffres, RT, 4 chiffres).'],
+  TVQ: [9031, 'Format invalide pour le numéro de TVQ (10 chiffres, TQ, 4 chiffres).'],
+  NEQ: [9032, "Le numéro d'entreprise du Québec doit avoir 10 chiffres et commencer par 11, 22, 33 ou 88."],
+  COURRIEL: [9033, 'Adresse de courriel invalide.'],
+  PAIEMENT_VIDE: [9040, 'Sélectionnez au moins une facture à payer.'],
+  FACTURE_NON_PAYABLE: [9041, "La facture {0} n'est plus à payer."],
+  DEJA_ANNULE: [9042, '{0} est déjà annulé.'],
+  CLIENT_INCONNU: [9050, "Le client '{0}' n'existe pas."],
+  CLIENT_UTILISE: [9051, 'Impossible de détruire le client {0}, il possède des transactions.'],
+  CLIENT_INACTIF: [9052, 'Le client {0} est inactif.'],
+  ENCAISSEMENT_TROP: [9053, 'Le montant appliqué ({0}) dépasse le solde de la facture {1} ({2}).'],
+  ENCAISSEMENT_VIDE: [9054, 'Le montant encaissé doit être supérieur à zéro.'],
+  ENCAISSEMENT_REPARTI: [9055, 'Le total appliqué ({0}) dépasse le montant encaissé ({1}).'],
+  FACTURE_ENCAISSEE: [9056, "Impossible d'annuler la facture {0}, un encaissement y est appliqué."],
+  INTROUVABLE: [9060, "L'enregistrement demandé est introuvable."],
+  SOI_MEME: [9070, 'Vous ne pouvez pas modifier votre propre accès.'],
+  SESSION: [9401, 'Votre session est expirée.'],
+  DROITS: [9403, "Vous n'avez pas accès à cet écran ({0})."],
+  INDISPONIBLE: [9503, "Erreur temporaire de l'application. Veuillez réessayer plus tard."],
+} as const satisfies Record<string, readonly [number, string]>;
+
+export type CleMessage = keyof typeof MESSAGES;
+
+export function erreur(cle: CleMessage, ...valeurs: (string | number)[]): ErreurMetier {
+  const [code, gabarit] = MESSAGES[cle];
+  const texte = gabarit.replace(/\{(\d)\}/g, (_, i: string) => String(valeurs[Number(i)] ?? ''));
+  const statut = cle === 'SESSION' ? 401 : cle === 'DROITS' ? 403 : cle === 'INDISPONIBLE' ? 503 : 422;
+  return new ErreurMetier(code, texte, statut);
+}

@@ -1,0 +1,42 @@
+{
+  "name": "logik",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Logik : prototype de logiciel comptable avec assistance IA et centre QA. Données entièrement fictives.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "demo": "npm run build && npm start",
+    "start": "node --import tsx serveur/index.ts",
+    "dev": "node --import tsx --watch serveur/index.ts",
+    "dev:client": "vite client",
+    "build": "vite build client",
+    "build:web": "vite build client --mode web",
+    "types": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:web": "playwright test --config playwright.web.config.ts",
+    "rapports": "node --import tsx scripts/enregistrer-rapports.ts",
+    "verifier": "npm run types && npm test && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4"
+  }
+}

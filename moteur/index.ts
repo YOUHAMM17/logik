@@ -1,0 +1,166 @@
+import type { Contexte, Environnement, Etat, Session, Utilisateur } from './types.ts';
+import { erreur, ErreurMetier } from './erreurs.ts';
+import type { Portee } from './ecritures.ts';
+import * as gl from './gl.ts';
+import * as cap from './cap.ts';
+import * as car from './car.ts';
+import { GRILLES, lireGrille, type DemandeGrille } from './grilles.ts';
+import { produireRapport, type Criteres } from './rapports.ts';
+import { comparer, type RapportComparable } from './comparaison.ts';
+import { COMPAGNIES, semer } from './semis.ts';
+import { elementsDe, MODULES } from './menus.ts';
+import { verifierSaisie, type PropositionFacture } from './ia/saisie.ts';
+
+export const VERSION = '1.0.0';
+const DUREE_SESSION = 12 * 60 * 60 * 1000;
+const DUREE_SESSION_EN_PANNE = 1_500;
+
+interface Requete extends Portee { etat: Etat; utilisateur: Utilisateur }
+type Action = (r: Requete, p: never) => unknown;
+interface Definition<A extends Action> { pgm?: string; mutation: boolean; faire: A }
+
+const lire = <A extends Action>(faire: A, pgm?: string): Definition<A> => ({ faire, mutation: false, ...(pgm ? { pgm } : {}) });
+const muter = <A extends Action>(faire: A, pgm?: string): Definition<A> => ({ faire, mutation: true, ...(pgm ? { pgm } : {}) });
+
+const trouver = <T>(x: T | undefined): T => {
+  if (x === undefined) throw erreur('INTROUVABLE');
+  return x;
+};
+
+/** Toutes les actions offertes à l'interface, avec l'écran qui en contrôle l'accès. */
+const ACTIONS = {
+  'session.contexte': lire(({ etat, session, utilisateur, d, ctx }: Requete, _p: Record<string, never>) => ({
+    utilisateur: { code: utilisateur.code, nom: utilisateur.nom, role: utilisateur.role },
+    environnement: session.environnement,
+    compagnie: { cle: session.compagnie, nom: d.nom },
+    compagnies: COMPAGNIES.map(({ cle, nom }) => ({ cle, nom })),
+    aujourdhui: ctx.aujourdhui,
+    semeLe: etat.semeLe,
+    version: VERSION,
+    restrictions: restrictionsDe(utilisateur, ctx),
+    libelleRenomme: ctx.pannes.has('libelle'),
+  })),
+  'session.changerCompagnie': muter(({ session }: Requete, p: { compagnie: string }) => {
+    trouver(COMPAGNIES.find((x) => x.cle === p.compagnie));
+    session.compagnie = p.compagnie;
+    return p;
+  }),
+  'session.fermer': muter(({ etat, session }: Requete, _p: Record<string, never>) => {
+    etat.sessions = etat.sessions.filter((s) => s.jeton !== session.jeton);
+    return {};
+  }),
+
+  'grille.lire': lire(({ d, etat, ctx, utilisateur }: Requete, p: DemandeGrille) => {
+    const pgm = GRILLES[p.grille]?.pgm;
+    if (pgm) exigerAcces(utilisateur, ctx, pgm);
+    return lireGrille(d, etat, ctx.aujourdhui, p);
+  }),
+  'listes.lire': lire(({ d }: Requete, _p: Record<string, never>) => ({
+    comptes: d.comptes.map(({ code, nom, categorie, actif }) => ({ code, nom, categorie, actif })),
+    fournisseurs: d.fournisseurs.map(({ code, nom, actif, terme, taxes, compteAchat }) => ({ code, nom, actif, terme, taxes, compteAchat })),
+    clients: d.clients.map(({ code, nom, actif, terme, taxes, compteVente }) => ({ code, nom, actif, terme, taxes, compteVente })),
+    termes: d.termes,
+    groupes: [...new Set(d.comptes.map((x) => x.groupe))],
+    periodes: d.periodes,
+  })),
+
+  'comptes.obtenir': lire(({ d }: Requete, p: { code: string }) => trouver(d.comptes.find((x) => x.code === p.code)), '10.10.101'),
+  'comptes.enregistrer': muter(gl.enregistrerCompte, '10.10.101'),
+  'comptes.detruire': muter(gl.detruireCompte, '10.10.101'),
+  'periodes.basculer': muter(gl.basculerPeriode, '10.10.103'),
+  'budgets.enregistrer': muter(gl.enregistrerBudget, '10.10.110'),
+  'transactions.obtenir': lire(({ d }: Requete, p: { no: number }) => trouver(d.transactions.find((x) => x.no === p.no)), '10.20.201'),
+  'transactions.enregistrer': muter(gl.enregistrerTransaction, '10.20.201'),
+  'transactions.annuler': muter(gl.renverserTransaction, '10.20.201'),
+
+  'fournisseurs.obtenir': lire(({ d }: Requete, p: { code: string }) => trouver(d.fournisseurs.find((x) => x.code === p.code)), '30.10.101'),
+  'fournisseurs.enregistrer': muter(cap.enregistrerFournisseur, '30.10.101'),
+  'fournisseurs.detruire': muter(cap.detruireFournisseur, '30.10.101'),
+  'facturesCap.obtenir': lire(({ d }: Requete, p: { no: number }) => {
+    const facture = trouver(d.facturesCap.find((x) => x.no === p.no));
+    return { facture, ecriture: trouver(d.transactions.find((t) => t.no === facture.transaction)) };
+  }, '30.20.201'),
+  'facturesCap.aPayer': lire(({ d }: Requete, _p: Record<string, never>) => d.facturesCap.filter((f) => f.statut === 'À payer')
+    .map((f) => ({ ...f, nom: d.fournisseurs.find((x) => x.code === f.fournisseur)!.nom })).sort((a, b) => a.dateDue.localeCompare(b.dateDue)), '30.20.203'),
+  'facturesCap.enregistrer': muter(cap.enregistrerFacture, '30.20.201'),
+  'facturesCap.annuler': muter(cap.annulerFacture, '30.20.201'),
+  'decaissements.obtenir': lire(({ d }: Requete, p: { no: number }) => trouver(d.decaissements.find((x) => x.no === p.no)), '30.20.205'),
+  'decaissements.payer': muter(cap.payerEnLot, '30.20.203'),
+  'decaissements.annuler': muter(cap.annulerDecaissement, '30.20.205'),
+
+  'clients.obtenir': lire(({ d }: Requete, p: { code: string }) => trouver(d.clients.find((x) => x.code === p.code)), '20.10.101'),
+  'clients.enregistrer': muter(car.enregistrerClient, '20.10.101'),
+  'clients.detruire': muter(car.detruireClient, '20.10.101'),
+  'facturesCar.obtenir': lire(({ d }: Requete, p: { no: number }) => trouver(d.facturesCar.find((x) => x.no === p.no)), '20.20.201'),
+  'facturesCar.ouvertes': lire(({ d }: Requete, p: { client: string }) => d.facturesCar.filter((f) => f.client === p.client && f.statut === 'Ouverte'), '20.20.202'),
+  'facturesCar.enregistrer': muter(car.enregistrerFactureCar, '20.20.201'),
+  'facturesCar.annuler': muter(car.annulerFactureCar, '20.20.201'),
+  'encaissements.obtenir': lire(({ d }: Requete, p: { lot: number }) => trouver(d.encaissements.find((x) => x.lot === p.lot)), '20.20.202'),
+  'encaissements.enregistrer': muter(car.encaisser, '20.20.202'),
+  'encaissements.annuler': muter(car.annulerEncaissement, '20.20.202'),
+
+  'utilisateurs.obtenir': lire(({ etat }: Requete, p: { code: string }) => trouver(etat.utilisateurs.find((x) => x.code === p.code)), '80.10.162'),
+  'utilisateurs.enregistrer': muter(({ etat, utilisateur }: Requete, p: { code: string; actif: boolean; restrictions: string[] }) => {
+    if (p.code === utilisateur.code) throw erreur('SOI_MEME');
+    const cible = trouver(etat.utilisateurs.find((x) => x.code === p.code));
+    const connus = new Set(MODULES.flatMap(elementsDe).map((e) => e.pgm));
+    cible.actif = p.actif;
+    cible.restrictions = p.restrictions.filter((x) => connus.has(x));
+    if (!p.actif) etat.sessions = etat.sessions.filter((s) => s.utilisateur !== p.code);
+    return cible;
+  }, '80.10.162'),
+
+  'rapports.produire': lire(({ d, ctx, utilisateur }: Requete, p: { rapport: string; criteres: Criteres }) => {
+    const element = MODULES.flatMap(elementsDe).find((e) => e.ecran?.type === 'rapport' && e.ecran.cle === p.rapport);
+    exigerAcces(utilisateur, ctx, trouver(element).pgm);
+    return produireRapport(d, p.rapport, p.criteres, ctx.aujourdhui);
+  }),
+  'comparaison.executer': lire(({ etat, session }: Requete, p: { rapport: RapportComparable; criteres: Criteres }) =>
+    comparer(etat.environnements.acceptation[session.compagnie]!, etat.environnements.test[session.compagnie]!, p.rapport, p.criteres), '90.10.102'),
+  'ia.verifierSaisie': lire((r: Requete, p: { texte: string; proposition: PropositionFacture }) => verifierSaisie(r, p.texte, p.proposition), '90.10.101'),
+  'donnees.reinitialiser': muter(({ etat, ctx, session }: Requete, _p: Record<string, never>) => {
+    const neuf = semer(ctx);
+    neuf.sessions = [session];
+    Object.assign(etat, neuf);
+    return { semeLe: etat.semeLe };
+  }, '80.50.501'),
+} as const;
+
+export type NomAction = keyof typeof ACTIONS;
+type Faire<K extends NomAction> = (typeof ACTIONS)[K]['faire'];
+export type Parametres<K extends NomAction> = Parameters<Faire<K>>[1];
+export type Reponse<K extends NomAction> = ReturnType<Faire<K>>;
+
+export function restrictionsDe(u: Utilisateur, ctx: Contexte): string[] {
+  return ctx.pannes.has('droits') ? [...u.restrictions, '30.20.201', '30.10.101'] : u.restrictions;
+}
+
+function exigerAcces(u: Utilisateur, ctx: Contexte, pgm: string): void {
+  if (restrictionsDe(u, ctx).includes(pgm)) throw erreur('DROITS', pgm);
+}
+
+export function ouvrirSession(etat: Etat, ctx: Contexte, p: { utilisateur: string; environnement: Environnement; compagnie: string }): Session {
+  if (ctx.pannes.has('indisponible')) throw erreur('INDISPONIBLE');
+  const u = etat.utilisateurs.find((x) => x.code === p.utilisateur && x.actif);
+  if (!u || !etat.environnements[p.environnement]?.[p.compagnie]) throw erreur('INTROUVABLE');
+  const session: Session = { jeton: ctx.nouveauJeton(), ...p, creeLe: ctx.maintenant };
+  etat.sessions = [...etat.sessions.filter((s) => ctx.maintenant - s.creeLe < DUREE_SESSION).slice(-50), session];
+  return session;
+}
+
+/** Point d'entrée unique du moteur, identique dans le navigateur et sur le serveur. */
+export function executer(etat: Etat, ctx: Contexte, action: string, parametres: unknown, jeton: string | null): { resultat: unknown; mutation: boolean } {
+  if (ctx.pannes.has('indisponible')) throw erreur('INDISPONIBLE');
+  if (!Object.hasOwn(ACTIONS, action)) throw erreur('INTROUVABLE');
+  const definition = ACTIONS[action as NomAction] as Definition<Action>;
+  const session = etat.sessions.find((s) => s.jeton === jeton);
+  const duree = ctx.pannes.has('session') ? DUREE_SESSION_EN_PANNE : DUREE_SESSION;
+  const utilisateur = etat.utilisateurs.find((u) => u.code === session?.utilisateur && u.actif);
+  if (!session || !utilisateur || ctx.maintenant - session.creeLe > duree) throw erreur('SESSION');
+  if (definition.pgm) exigerAcces(utilisateur, ctx, definition.pgm);
+  const d = etat.environnements[session.environnement][session.compagnie]!;
+  const resultat = definition.faire({ etat, d, ctx, session, utilisateur }, (parametres ?? {}) as never);
+  return { resultat, mutation: definition.mutation };
+}
+
+export { ErreurMetier, semer };
