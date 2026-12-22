@@ -1,0 +1,113 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Fastify from 'fastify';
+import statique from '@fastify/static';
+import { Hote, lirePannes } from '../moteur/hote.ts';
+import { ErreurMetier, erreur } from '../moteur/erreurs.ts';
+import { dateLocale } from '../moteur/dates.ts';
+import type { Contexte, Environnement, Etat, Panne } from '../moteur/types.ts';
+import type { Reponse } from '../moteur/index.ts';
+import type { Comparaison, RapportComparable } from '../moteur/comparaison.ts';
+import type { Criteres } from '../moteur/rapports.ts';
+import { FICHES } from '../moteur/ia/essais.ts';
+import { config, RACINE } from './config.ts';
+import { ecrireJson, lireJson } from './fichiers.ts';
+import { lireJournal } from './ia/client.ts';
+import { controlerCode, expliquerEcarts, genererTest, lireFacture, trierEchecs } from './ia/usages.ts';
+import { DOSSIER_QA, etatQA, lancerSuite, lireRapports } from './qa.ts';
+
+/** Seul ce poste peut parler au serveur : il écrit des fichiers et lance des tests. */
+const HOTES = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/;
+
+export function creerApp() {
+  const app = Fastify({ bodyLimit: 1_000_000 });
+  const cheminEtat = join(config.donnees, 'etat.json');
+  let memoire: Etat | null = lireJson<Etat>(cheminEtat);
+  const pannes = lirePannes(config.pannes);
+  const hote = new Hote(
+    { lire: () => memoire, ecrire: (e) => { memoire = e; ecrireJson(cheminEtat, e); } },
+    (): Contexte => ({ aujourdhui: config.date ?? dateLocale(), maintenant: Date.now(), pannes, nouveauJeton: randomUUID }),
+  );
+
+  app.addHook('onRequest', async (requete) => {
+    const origine = requete.headers.origin;
+    // Bloque les pages web tierces ouvertes dans le même navigateur (CSRF et réassociation DNS).
+    if (!HOTES.test(requete.headers.host ?? '') || (origine && !HOTES.test(origine.replace(/^https?:\/\//, '')))) throw new ErreurMetier(9000, 'Accès local seulement.', 403);
+  });
+  app.setErrorHandler((e, _requete, reponse) => {
+    if (e instanceof ErreurMetier) return reponse.status(e.statut).send({ code: e.code, message: e.message });
+    const statut = (e as { statusCode?: number }).statusCode ?? 500;
+    if (statut >= 500) console.error(e);
+    return reponse.status(statut).send({ code: 9000, message: statut >= 500 ? 'Erreur interne du serveur.' : (e as Error).message });
+  });
+
+  const jeton = (r: { headers: Record<string, unknown> }) => String(r.headers['x-jeton'] ?? '') || null;
+  const appeler = <T>(r: { headers: Record<string, unknown> }, action: string, p: unknown) => hote.executer(action, p, jeton(r)) as T;
+  /** Les fonctions qui lancent des processus ou écrivent du code sont réservées à l'administrateur. */
+  const exigerAdmin = (r: { headers: Record<string, unknown> }) => {
+    const c = appeler<Reponse<'session.contexte'>>(r, 'session.contexte', {});
+    if (c.utilisateur.role !== 'admin') throw erreur('DROITS', 'Logik IA');
+    return c;
+  };
+
+  app.get('/api/sante', async () => ({ pret: true }));
+  app.post<{ Body: { utilisateur: string; environnement: Environnement; compagnie: string } }>('/api/session', async (r) => hote.ouvrir(r.body));
+  app.post<{ Params: { action: string } }>('/api/moteur/:action', async (r) => appeler(r, r.params.action, r.body));
+
+  app.get('/api/ia/journal', async (r) => { exigerAdmin(r); return { disponible: config.ia, modele: config.modele, appels: lireJournal() }; });
+  app.post<{ Body: { texte: string } }>('/api/ia/saisie', async (r) => {
+    const c = appeler<Reponse<'session.contexte'>>(r, 'session.contexte', {});
+    if (typeof r.body.texte !== 'string' || !r.body.texte.trim()) throw erreur('VIDE', 'Texte de la facture');
+    if (r.body.texte.length > 20_000) throw new ErreurMetier(9081, 'Le texte dépasse 20 000 caractères.');
+    const reponse = await lireFacture(memoire!.environnements[c.environnement][c.compagnie.cle]!, r.body.texte, c.aujourdhui);
+    if (!reponse) throw new ErreurMetier(9080, "Le mode secours ne connaît que les trois exemples fournis. Configurez l'accès à l'IA pour lire d'autres factures.");
+    return reponse;
+  });
+  app.post<{ Body: { rapport: RapportComparable; criteres: Criteres } }>('/api/ia/ecarts', async (r) =>
+    expliquerEcarts(appeler<Comparaison>(r, 'comparaison.executer', r.body)));
+  app.post<{ Body: { id: string } }>('/api/ia/triage', async (r) => {
+    exigerAdmin(r);
+    const rapport = lireRapports().find((x) => x.id === r.body.id);
+    if (!rapport) throw erreur('INTROUVABLE');
+    return trierEchecs(rapport);
+  });
+  app.post<{ Body: { fiche: string } }>('/api/ia/generer', async (r) => {
+    exigerAdmin(r);
+    const fiche = FICHES.find((f) => f.id === r.body.fiche);
+    if (!fiche) throw erreur('INTROUVABLE');
+    return genererTest(fiche);
+  });
+
+  app.post<{ Body: { fiche: string; code: string } }>('/api/tests/approuver', async (r) => {
+    exigerAdmin(r);
+    const fiche = FICHES.find((f) => f.id === r.body.fiche);
+    if (!fiche) throw erreur('INTROUVABLE');
+    const refus = controlerCode(String(r.body.code)).filter((c) => !c.ok);
+    if (refus.length) throw new ErreurMetier(9082, `Test refusé : ${refus.map((c) => `${c.nom}, ${c.detail}`).join(' ; ')}`);
+    const dossier = join(RACINE, 'tests/e2e/generes');
+    mkdirSync(dossier, { recursive: true });
+    writeFileSync(join(dossier, `${fiche.id}.spec.ts`), r.body.code);
+    return { fichier: `tests/e2e/generes/${fiche.id}.spec.ts` };
+  });
+  app.post<{ Body: { panne: Panne | null; cible: 'parcours' | 'generes' } }>('/api/qa/lancer', async (r) => {
+    exigerAdmin(r);
+    const panne = r.body.panne ? [...lirePannes(r.body.panne)][0] : null;
+    if (panne === undefined) throw erreur('INTROUVABLE');
+    return lancerSuite(panne, r.body.cible === 'generes' ? 'generes' : 'parcours');
+  });
+  app.get('/api/qa/etat', async (r) => {
+    exigerAdmin(r);
+    const { erreur: echec, ...etat } = etatQA();
+    if (echec && !etat.enCours) throw new ErreurMetier(9083, echec, 500);
+    return etat;
+  });
+  app.get('/api/qa/rapports', async (r) => { exigerAdmin(r); return lireRapports(); });
+
+  mkdirSync(DOSSIER_QA, { recursive: true });
+  app.register(statique, { root: DOSSIER_QA, prefix: '/api/qa/captures/', decorateReply: false, allowedPath: (chemin) => chemin.endsWith('.png') });
+  const dist = join(RACINE, 'dist');
+  if (existsSync(dist)) app.register(statique, { root: dist, prefix: '/' });
+  else app.get('/', async (_r, reponse) => reponse.type('text/plain; charset=utf-8').send("L'interface n'est pas construite. Lancez « npm run demo »."));
+  return app;
+}

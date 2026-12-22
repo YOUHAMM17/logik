@@ -19,7 +19,9 @@
     "test:e2e": "playwright test",
     "test:web": "playwright test --config playwright.web.config.ts",
     "rapports": "node --import tsx scripts/enregistrer-rapports.ts",
-    "verifier": "npm run types && npm test && npm run build && npm run test:e2e"
+    "verifier": "npm run types && npm test && npm run build && npm run test:e2e && npm run build:web && npm run test:web",
+    "mesures": "node --import tsx scripts/mesures.ts",
+    "publier": "node --import tsx scripts/publier.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

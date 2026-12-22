@@ -6,7 +6,7 @@ import { enregistrerFacture, payerEnLot } from './cap.ts';
 import { encaisser, enregistrerFactureCar } from './car.ts';
 
 /** À incrémenter quand la forme de l'état change : une sauvegarde plus ancienne est alors ressemée. */
-export const VERSION_ETAT = 3;
+export const VERSION_ETAT = 4;
 
 export const COMPAGNIES = [
   { cle: 'erables', nom: "Office d'habitation des Érables (DÉMO)", graine: 1107, echelle: 1 },
@@ -153,8 +153,8 @@ function semerCompagnie(cle: string, nom: string, graine: number, echelle: numbe
 
   const e = (v: number) => Math.round(v * echelle);
   journal(debut, "Soldes d'ouverture", [
-    [CONTROLE.banque, e(18_500_000)], ['112100', e(25_000_000)], ['121500', e(62_000_000)], ['121600', e(410_000_000)], ['121700', e(8_400_000)],
-    ['221000', -e(298_000_000)], [CONTROLE.avoir, -(e(18_500_000) + e(25_000_000) + e(62_000_000) + e(410_000_000) + e(8_400_000) - e(298_000_000))],
+    [CONTROLE.banque, e(18_500_000)], ['112100', e(25_000_000)], ['121500', e(62_000_000)], ['121600', e(410_000_000)], ['121700', e(8_400_000)], ['114900', e(1_000_000)],
+    ['221000', -e(298_000_000)], [CONTROLE.avoir, -(e(18_500_000) + e(25_000_000) + e(62_000_000) + e(410_000_000) + e(8_400_000) + e(1_000_000) - e(298_000_000))],
   ]);
 
   for (let k = 0; k <= 12; k++) {

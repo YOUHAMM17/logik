@@ -15,7 +15,9 @@ export function expliquerLocalement(c: Comparaison): ExplicationEcart {
     return { resume: `Les deux environnements concordent : ${c.valeursVerifiees} valeurs et ${c.transactionsVerifiees} transactions vérifiées.`, causes: [], prochaineEtape: 'Aucune action requise.' };
   }
   const compenses = new Set(c.compensations.map((x) => x.compte));
-  const causes = c.transactions.map((t): CauseEcart => ({
+  // Une transaction touche au moins deux comptes : on l'explique une seule fois, sur sa première ligne.
+  const uniques = [...new Map(c.transactions.toReversed().map((t) => [t.no, t])).values()].sort((a, b) => a.no - b.no);
+  const causes = uniques.map((t): CauseEcart => ({
     transaction: t.no, compte: t.compte, explication: expliquer(t, compenses.has(t.compte)), verification: verification(t),
   }));
   const touches = [...new Set(c.colonnes.map((x) => x.compte))];

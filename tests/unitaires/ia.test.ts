@@ -54,13 +54,14 @@ describe('explication des écarts', () => {
 });
 
 describe('tri des échecs', () => {
-  const preuves = (plus: Partial<PreuvesEchec> = {}): PreuvesEchec => ({ url: '', titre: '', texte: '', avertissement: null, http: [], boutons: ['Fermer', 'Sauvegarder'], ...plus });
+  const preuves = (plus: Partial<PreuvesEchec> = {}): PreuvesEchec => ({ url: '', titre: '', texte: '', avertissement: null, http: [], boutons: ['Fermer', 'Sauvegarder'], ecransRefuses: [], ...plus });
   const echec = (message: string, p: PreuvesEchec | null = preuves()): EchecTest => ({ test: 't', fichier: 'f', message, preuves: p });
   const introuvable = "TimeoutError: locator.click: Timeout 4000ms exceeded. waiting for getByRole('button', { name: 'Enregistrer' })";
 
   it.each([
     ['SESSION', echec(introuvable, preuves({ http: [{ statut: 401, chemin: '/api' }] }))],
     ['DROITS', echec(introuvable, preuves({ http: [{ statut: 403, chemin: '/api' }] }))],
+    ['DROITS', echec(introuvable, preuves({ ecransRefuses: ['Enregistrer'] }))],
     ['ENVIRONNEMENT', echec(introuvable, preuves({ http: [{ statut: 503, chemin: '/api' }] }))],
     ['TEST_A_ADAPTER', echec(introuvable)],
     ['REGRESSION', echec('Expected: "99,75"\nReceived: "95,00"')],

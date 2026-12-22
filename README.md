@@ -1,1 +1,78 @@
-# logik
+# Logik
+
+Prototype de logiciel comptable (grand livre, comptes à payer, comptes à recevoir) avec assistance IA et centre QA intégré. **Toutes les données sont fictives.** Projet personnel, non affilié à un éditeur de logiciel.
+
+**Essayer en ligne : https://youhamm17.github.io/logik/**
+
+## Ce que Logik démontre
+
+| Fonction | Principe |
+|---|---|
+| Saisie assistée de facture | L'IA lit la facture, le code contrôle, l'humain approuve |
+| Comparaison d'environnements | Le code trouve l'écart jusqu'à la transaction, l'IA l'explique |
+| Centre QA | Playwright tourne sur une copie isolée où l'on injecte une panne ; le tri distingue session expirée, droits, test à adapter et vraie régression |
+| Générateur de tests | Une fiche d'essai manuelle devient un test Playwright, relu avant exécution |
+
+## Deux éditions, un seul moteur
+
+| | Édition web | Édition locale |
+|---|---|---|
+| Installation | Aucune | Node 22.13 ou plus récent |
+| Données | Dans votre navigateur | Dans le dossier `donnees/` |
+| IA | Mode secours, identifié comme tel | En direct si un accès est configuré |
+| Playwright | Exécutions réelles enregistrées | Exécuté devant vous |
+
+## Installer l'édition locale
+
+Une commande à la fois, dans PowerShell ou un terminal :
+
+```bash
+git clone https://github.com/YOUHAMM17/logik.git
+cd logik
+npm install
+npx playwright install chromium
+npm run demo
+```
+
+Ouvrir ensuite http://localhost:4000. Le serveur n'accepte que les connexions de ce poste.
+
+Si le téléchargement de Chromium est bloqué, copier `.env.example` vers `.env` et y mettre `LOGIK_NAVIGATEUR=chrome` pour utiliser le Chrome installé.
+
+## Activer l'IA en direct
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+La clé peut aussi se mettre dans le fichier `.env`, qui n'est jamais publié. À savoir :
+
+- L'usage est facturé par Anthropic. Chaque appel est inscrit, avec son coût estimé, dans Logik IA, Journal des appels IA.
+- Le modèle par défaut est `claude-opus-5-6` ; la variable `LOGIK_MODELE` le remplace. Ce modèle exige une conservation des données de 30 jours chez Anthropic.
+- Si le modèle refuse une demande pour des raisons de sécurité, l'API la reprend automatiquement avec un modèle de relève (paramètre `fallbacks`).
+- Sans accès, sans réseau ou en cas d'erreur, Logik rejoue la dernière vraie réponse enregistrée pour la même demande, sinon il passe en mode secours. L'écran le dit toujours.
+
+N'y mettez pas de vraies factures : c'est un prototype.
+
+## Commandes
+
+| Commande | Effet |
+|---|---|
+| `npm run demo` | Construit l'interface et démarre Logik |
+| `npm test` | Tests unitaires du moteur |
+| `npm run test:e2e` | Scénarios Playwright sur l'édition locale |
+| `npm run test:web` | Mêmes scénarios sur l'édition web (après `npm run build:web`) |
+| `npm run verifier` | Types, tests et scénarios des deux éditions |
+| `npm run rapports` | Réenregistre les exécutions montrées dans l'édition web |
+| `npm run mesures` | Recompte les chiffres de la page « Comment Logik a été construit » |
+| `npm run publier` | Publie l'édition web sur GitHub Pages |
+
+## Organisation du code
+
+```text
+moteur/    Règles comptables, rapports, comparaison, tri. Aucune dépendance, aucun accès au système
+client/    Interface Vue 3
+serveur/   Serveur local : persistance, appels à l'IA, lancement de Playwright
+tests/     Tests unitaires (Vitest) et scénarios (Playwright)
+```
+
+Voir aussi [l'architecture](docs/ARCHITECTURE.md), [le scénario de démonstration](docs/DEMO.md) et [les prochaines étapes](docs/SUITE.md).

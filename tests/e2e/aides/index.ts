@@ -1,0 +1,126 @@
+import { expect, test as base, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { recueillirPreuves, type ReponseHttp } from './preuves.ts';
+
+/** Code court et unique, pour que les tests puissent tourner en parallèle sans se gêner. */
+export function codeUnique(prefixe: string): string {
+  return `${prefixe}${Date.now().toString(36).slice(-5)}${Math.floor(Math.random() * 1296).toString(36)}`.toUpperCase();
+}
+
+/** Une fiche ouverte dans sa propre fenêtre. */
+export class Fiche {
+  constructor(readonly page: Page) {}
+
+  /** Remplit un champ repéré par son libellé exact, par exemple « Nom : ». */
+  async remplir(libelle: string, valeur: string): Promise<void> {
+    const champ = this.page.getByLabel(libelle, { exact: true });
+    await champ.fill(valeur);
+    await champ.press('Tab');
+  }
+
+  async choisir(libelle: string, option: string): Promise<void> {
+    await this.page.getByLabel(libelle, { exact: true }).selectOption({ label: option });
+  }
+
+  /** Enregistre et vérifie que la fenêtre se ferme : c'est le signe que l'application a accepté. */
+  async enregistrer(): Promise<void> {
+    const fermeture = this.page.waitForEvent('close', { timeout: 4_000 });
+    fermeture.catch(() => undefined);
+    await this.page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await fermeture;
+  }
+
+  /** Enregistre en s'attendant à un refus ; retourne le texte de l'avertissement, code compris. */
+  async enregistrerAvecAvertissement(): Promise<string> {
+    await this.page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    const boite = this.page.getByRole('alertdialog');
+    await expect(boite).toContainText('AVERTISSEMENT');
+    const texte = await boite.locator('.message').innerText();
+    await boite.getByRole('button', { name: 'Ok' }).click();
+    return texte;
+  }
+
+  /** Ferme la fiche sans conserver les modifications. */
+  async abandonner(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Fermer', exact: true }).click();
+    const fermeture = this.page.waitForEvent('close');
+    await this.page.getByRole('alertdialog').getByRole('button', { name: 'Non' }).click();
+    await fermeture;
+  }
+}
+
+/** Gestes courants dans Logik. Les tests décrivent l'intention ; les sélecteurs vivent ici. */
+export class Logik {
+  constructor(readonly page: Page, private readonly contexte: BrowserContext) {}
+
+  /** « 12 élément(s) trouvé(s) » au bas de la grille. */
+  get compteur(): Locator { return this.page.getByRole('status'); }
+
+  async ouvrirModule(module: string): Promise<void> {
+    if (this.page.url() === 'about:blank') await this.page.goto('./');
+    await this.page.getByRole('navigation').getByRole('button', { name: module, exact: true }).click();
+  }
+
+  async ouvrirEcran(module: string, ecran: string): Promise<void> {
+    await this.ouvrirModule(module);
+    await this.page.getByRole('main').getByRole('button', { name: ecran, exact: true }).click();
+    await expect(this.page.getByRole('heading', { name: ecran, level: 1 })).toBeVisible();
+  }
+
+  /** Filtre la grille : colonne « contient » valeur. */
+  async rechercher(colonne: string, valeur: string): Promise<void> {
+    await this.page.getByLabel('Champ du filtre').first().selectOption({ label: colonne });
+    await this.page.getByLabel('Valeur du filtre').first().fill(valeur);
+    await this.page.getByTitle('Rechercher', { exact: true }).click();
+  }
+
+  async choisirStatut(statut: 'Actif' | 'Inactif' | 'Tous'): Promise<void> {
+    await this.page.getByRole('radio', { name: statut, exact: true }).check();
+  }
+
+  /** Ligne dont une cellule vaut exactement ce texte. */
+  ligne(cellule: string): Locator {
+    return this.page.getByRole('row').filter({ has: this.page.getByRole('gridcell', { name: cellule, exact: true }) });
+  }
+
+  async nouvelleFiche(): Promise<Fiche> {
+    return this.capturerFiche(() => this.page.getByTitle('Ajouter', { exact: true }).click());
+  }
+
+  async ouvrirFiche(cellule: string): Promise<Fiche> {
+    return this.capturerFiche(() => this.ligne(cellule).dblclick());
+  }
+
+  /** Sélectionne la ligne, clique sur la corbeille et confirme la destruction. */
+  async detruire(cellule: string): Promise<void> {
+    await this.ligne(cellule).click();
+    await this.page.getByTitle('Détruire', { exact: true }).click();
+    await this.page.getByRole('alertdialog').getByRole('button', { name: 'Détruire', exact: true }).click();
+    await expect(this.ligne(cellule)).toHaveCount(0);
+  }
+
+  /** Exécute un geste qui ouvre une fenêtre et retourne la fiche. L'attente commence avant le clic. */
+  async capturerFiche(geste: () => Promise<void>): Promise<Fiche> {
+    const fenetre = this.contexte.waitForEvent('page', { timeout: 6_000 });
+    fenetre.catch(() => undefined);
+    await geste();
+    const page = await fenetre;
+    await page.getByRole('button', { name: 'Fermer', exact: true }).waitFor();
+    return new Fiche(page);
+  }
+}
+
+export const test = base.extend<{ logik: Logik; preuves: void }>({
+  /** Au moindre échec, recueille l'état réel de la page : c'est lui qui permet de trier la cause. */
+  preuves: [async ({ context }, use, info) => {
+    const reponses: ReponseHttp[] = [];
+    context.on('response', (r) => { if (r.status() >= 400) reponses.push({ statut: r.status(), chemin: new URL(r.url()).pathname }); });
+    await use();
+    if (info.status !== info.expectedStatus) await recueillirPreuves(context, info, reponses);
+  }, { auto: true }],
+  logik: async ({ page, context }, use) => {
+    await page.goto('./');
+    await use(new Logik(page, context));
+  },
+});
+
+export { expect };

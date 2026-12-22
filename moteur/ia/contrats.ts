@@ -33,6 +33,8 @@ export interface PreuvesEchec {
   http: { statut: number; chemin: string }[];
   /** Boutons visibles : révèle un libellé renommé. */
   boutons: string[];
+  /** Écrans refusés au compte de test, tels que déclarés par l'application. */
+  ecransRefuses: string[];
 }
 export interface EchecTest { test: string; fichier: string; message: string; preuves: PreuvesEchec | null; capture?: string }
 export interface Verdict { test: string; categorie: CategorieEchec; justification: string; action: string }

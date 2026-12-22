@@ -1,0 +1,52 @@
+# Architecture
+
+## Vue d'ensemble
+
+```text
+             client/ (Vue 3)
+                  |
+        appeler('facturesCap.enregistrer', …)
+          /                        \
+  Édition web                 Édition locale
+  Hote + localStorage         serveur/ : Hote + fichier JSON
+          \                        /
+           moteur/ : executer(etat, contexte, action, parametres, jeton)
+```
+
+Le moteur est une fonction pure de l'état : il reçoit les données, l'heure et les pannes à simuler, et ne touche ni au réseau ni au disque. C'est ce qui permet de le faire tourner aux deux endroits et de le tester en deux secondes.
+
+## Règles qui ne souffrent pas d'exception
+
+1. **Toute écriture passe par `ecrire()`** (`moteur/ecritures.ts`) : au moins deux lignes, comptes actifs, période ouverte, débits égaux aux crédits.
+2. **On n'efface jamais une transaction.** Une annulation inscrit l'écriture inverse.
+3. **Les montants sont des entiers, en cents.** Aucun calcul en virgule flottante.
+4. **Une action réussit au complet ou ne change rien.** `Hote` travaille sur une copie de l'état.
+5. **L'accès est vérifié par le moteur**, pas seulement par le menu.
+6. **Chaque message porte un numéro stable** (série 9000), sur lequel les tests s'appuient.
+
+## Place de l'IA
+
+| Usage | Ce que fait le code | Ce que fait l'IA | Garde-fou |
+|---|---|---|---|
+| Saisie | Recalcule taxes et total, vérifie comptes et doublons | Lit le texte | Un montant absent du texte est refusé |
+| Écarts | Compare comptes, colonnes et transactions | Explique | Transaction inexistante citée : réponse écartée |
+| Tri | Recueille les preuves, applique des règles | Donne un second avis | Le nom de la panne n'est jamais transmis |
+| Tests | Contrôle imports, appels, assertions, syntaxe | Rédige | Relecture humaine obligatoire avant exécution |
+
+Le contrôle statique des tests générés écarte les erreurs courantes. Ce n'est pas un bac à sable : un test approuvé s'exécute avec les droits de la personne qui l'a approuvé.
+
+Le contenu d'une facture est traité comme une donnée. Même si l'IA obéissait à une instruction cachée, le moteur refuserait l'imputation à un compte de banque ou de contrôle.
+
+## Centre QA
+
+`serveur/qa.ts` lance Playwright dans un processus séparé. `playwright.config.ts` démarre alors une copie de Logik sur un port libre, avec une base neuve, une date figée au 15 décembre 2026 et la panne choisie. La démonstration en cours n'est jamais touchée.
+
+En cas d'échec, `tests/e2e/aides/preuves.ts` recueille l'adresse, l'avertissement affiché, les réponses HTTP, les boutons visibles et les écrans refusés. Ces preuves alimentent `moteur/ia/triage.ts`.
+
+## Sécurité de l'édition locale
+
+- Écoute sur `127.0.0.1` seulement ; hôtes et origines étrangers refusés.
+- Le Centre QA et l'approbation de tests sont réservés au profil administrateur.
+- La clé d'accès à l'IA reste sur le serveur local, jamais dans l'interface.
+
+Les profils n'ont pas de mot de passe. C'est acceptable pour une démonstration sur un seul poste, pas pour un usage réel.

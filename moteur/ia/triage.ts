@@ -27,11 +27,12 @@ export function classer(e: EchecTest): Verdict {
   if (http(403) || p.avertissement?.includes("n'avez pas accès")) {
     return verdict('DROITS', `Le compte de test n'a pas accès à l'écran${p.avertissement ? ` : ${p.avertissement}` : '.'}`);
   }
+  const bouton = /getByRole\('button', \{ name: '([^']+)'/.exec(e.message)?.[1];
+  if (bouton && p.ecransRefuses.includes(bouton)) return verdict('DROITS', `L'écran « ${bouton} » est absent du menu parce que le compte de test n'y a pas accès.`);
   const attendu = /Expected(?: string| pattern| substring)?:\s*(.+)/.exec(e.message)?.[1]?.trim();
   const recu = /Received(?: string)?:\s*(.+)/.exec(e.message)?.[1]?.trim();
   if (attendu && recu && !/<element\(s\) not found>/.test(recu)) return verdict('REGRESSION', `Page correcte, valeur incorrecte : attendu ${attendu}, obtenu ${recu}.`);
   if (p.avertissement) return verdict('REGRESSION', `L'application refuse une opération valide : ${p.avertissement}`);
-  const bouton = /getByRole\('button', \{ name: '([^']+)'/.exec(e.message)?.[1];
   if (bouton && !p.boutons.includes(bouton)) {
     return verdict('TEST_A_ADAPTER', `Le bouton « ${bouton} » n'existe plus. Boutons visibles : ${p.boutons.join(', ') || 'aucun'}.`);
   }
