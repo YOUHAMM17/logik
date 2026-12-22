@@ -66,3 +66,19 @@ it("la consigne de saisie n'offre que des comptes acceptés par le contrôle", a
   expect(plan).toContain('632000');
   for (const interdit of ['111100', '113200', '113250', '113260']) expect(plan).not.toContain(interdit);
 });
+
+it('explique au modèle local le sens des champs, que le format imposé ne transmet pas', async () => {
+  repondre = () => message({ content: JSON.stringify(ANALYSES_SECOURS.menu) });
+  await ia.analyserBillet('Un écran a disparu.');
+  const consigne = (recu.messages as { content: string }[])[0]!.content;
+  expect(consigne).toContain("- pgm : Code de l'écran concerné");
+  expect(consigne).toContain('- categorie : Un choix parmi : Question, Anomalie');
+  expect(consigne).toContain('- fiche.resultat : Résultat attendu');
+  await ia.lireFacture(monter().donnees(), 'Facture', '2026-12-15');
+  expect((recu.messages as { content: string }[])[0]!.content).toContain('- lignes[].montant : Montant avant taxes');
+});
+
+it("un écran inventé est refusé par le schéma, avant même les contrôles", async () => {
+  repondre = () => message({ content: JSON.stringify({ ...ANALYSES_SECOURS.menu, pgm: '9013' }) });
+  expect(await ia.analyserBillet((await import('../../moteur/ia/billets.ts')).BILLETS[1]!.texte)).toMatchObject({ mode: 'secours' });
+});

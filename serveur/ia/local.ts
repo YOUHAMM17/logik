@@ -37,10 +37,28 @@ async function converser(corps: Record<string, unknown>): Promise<{ reponse: Rep
   return { reponse, usage };
 }
 
+interface Champ { type?: string; description?: string; enum?: unknown[]; anyOf?: Champ[]; items?: Champ; properties?: Record<string, Champ> }
+
+/**
+ * Ollama impose la forme du JSON sans montrer le schéma au modèle : sans cette liste,
+ * il remplit chaque champ d'après son seul nom.
+ */
+export function decrireChamps(c: Champ, chemin = ''): string[] {
+  const reel = c.anyOf?.find((x) => x.type !== 'null') ?? c;
+  const choix = (reel.enum ?? []).length > 0 && reel.enum!.length <= 8 ? `Un choix parmi : ${reel.enum!.join(', ')}` : '';
+  const texte = [c.description, choix].filter(Boolean).join('. ');
+  return [
+    ...(chemin && texte ? [`- ${chemin} : ${texte}`] : []),
+    ...Object.entries(reel.properties ?? {}).flatMap(([nom, x]) => decrireChamps(x, chemin ? `${chemin}.${nom}` : nom)),
+    ...(reel.items ? decrireChamps(reel.items, `${chemin}[]`) : []),
+  ];
+}
+
 export async function demanderLocal<T>(d: { schema: z.ZodType<T>; consigne: string; contenu: string }): Promise<{ donnees: T; modele: string; usages: Usage[] }> {
+  const format = z.toJSONSchema(d.schema);
   const { reponse, usage } = await converser({
-    messages: [{ role: 'system', content: d.consigne }, { role: 'user', content: d.contenu }],
-    format: z.toJSONSchema(d.schema),
+    messages: [{ role: 'system', content: `${d.consigne}\n\nRéponds par un objet JSON. Sens des champs :\n${decrireChamps(format as Champ).join('\n')}` }, { role: 'user', content: d.contenu }],
+    format,
   });
   let brut: unknown;
   try { brut = JSON.parse(reponse.message.content); } catch { throw new Error("Le modèle local n'a pas respecté le format demandé."); }

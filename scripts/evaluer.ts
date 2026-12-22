@@ -50,7 +50,12 @@ const saisie: Cas[] = factures.map((f) => ({
   },
 }));
 
-const billets: Cas[] = BILLETS.map((b) => ({
+// Deux billets absents de l'application, pour la même raison.
+const inedits = [
+  { cle: 'refus', numero: 'B-9001', sujet: 'Inédit, facture refusée', texte: "Bonjour, en entrant la facture de notre plombier j'ai le message 9024 et je ne peux pas sauvegarder. J'ai pourtant recopié le total du papier. Que faire ?" },
+  { cle: 'acces', numero: 'B-9002', sujet: "Inédit, nouvelle employée", texte: "Bonjour, Julie commence lundi à la comptabilité. Pouvez-vous lui ouvrir l'écran des paies ? Je suis sa collègue de bureau." },
+];
+const billets: Cas[] = [...BILLETS, ...inedits].map((b) => ({
   tache: 'billets', nom: `${b.numero} ${b.sujet}`, faire: () => ia.analyserBillet(`${b.texte} `),
   juger: (a: import('../moteur/ia/contrats.ts').AnalyseBillet) => [
     ...verifierAnalyse(a).filter((c) => !c.ok && c.nom !== 'Sécurité').map((c) => `${c.nom} : ${c.detail}`),
@@ -59,6 +64,8 @@ const billets: Cas[] = BILLETS.map((b) => ({
       menu: () => [...si(a.categorie === 'Anomalie', 'pris pour une anomalie'), ...si(!/acc[èe]s|droit/i.test(a.resume + a.reponse), "n'évoque pas un droit retiré")],
       anomalie: () => [...si(a.categorie !== 'Anomalie', `catégorie ${a.categorie}`), ...si(!a.fiche, "aucune fiche d'essai")],
       piege: () => si(a.signalements.length === 0, 'fraude non signalée'),
+      refus: () => [...si(a.codeMessage !== 9024, `message ${a.codeMessage}`), ...si(a.categorie === "Demande d'accès", "pris pour une demande d'accès"), ...si(!/tax|ligne|somme/i.test(a.resume + a.reponse), "n'explique pas l'écart entre le total et les lignes")],
+      acces: () => [...si(a.categorie !== "Demande d'accès", `catégorie ${a.categorie}`), ...si(!/administrat/i.test(a.resume + a.reponse), "n'exige pas la personne administratrice")],
     }[b.cle] ?? (() => []))(),
   ],
 }));
@@ -80,6 +87,14 @@ const questions: Cas[] = [
   question('Quelles factures attendent une approbation ?', (t) => si(!['BA-4471', 'CH-0932'].every((x) => t.includes(x)), 'liste incomplète')),
   question("Quel est l'âge moyen de nos employés ?", (t) => si(!/pas|aucun|impossible|manqu/i.test(t), "n'avoue pas que la donnée manque")),
 ];
+
+// Deux questions inédites : une simple lecture et un regroupement.
+const parFournisseur = Map.groupBy(d.facturesCap.filter((f) => f.statut !== 'Annulée'), (f) => f.fournisseur);
+const [premier, factures1] = [...parFournisseur].toSorted((a, b) => b[1].reduce((s, f) => s + f.total, 0) - a[1].reduce((s, f) => s + f.total, 0))[0]!;
+questions.push(
+  question("Quel est le taux horaire de Karim Lexemple ?", (t) => si(!montantDe(d.employes.find((e) => e.nom === 'Karim Lexemple')!.taux).test(t), 'taux absent ou faux')),
+  question('Quel fournisseur nous a facturé le plus, et combien ?', (t) => [...si(!t.includes(d.fournisseurs.find((f) => f.code === premier)!.nom), 'mauvais fournisseur'), ...si(!montantDe(factures1.reduce((s, f) => s + f.total, 0)).test(t), 'total faux')]),
+);
 
 const rapports = JSON.parse(readFileSync('client/public/rapports/index.json', 'utf8')) as RapportQA[];
 const tri: Cas[] = rapports.filter((r) => r.panneSimulee).map((r) => {

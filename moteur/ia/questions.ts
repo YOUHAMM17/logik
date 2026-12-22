@@ -17,20 +17,46 @@ export const RAPPORTS_LISIBLES = ['balance', 'etatResultats', 'bilan', 'agePayer
 const cellule = (v: Cellule | undefined, t: TypeColonne) => (v === undefined ? null : t === 'montant' ? v : String(v));
 const genre = (t: TypeColonne) => (t === 'montant' ? 'montant' as const : 'texte' as const);
 
+const LISTE_COURTE = 12;
+/**
+ * Un filtre mal formé doit se voir. Sur une colonne inconnue, il serait ignoré et tout reviendrait ;
+ * avec une valeur inexistante, il rendrait un résultat vide ou complet qui a l'air d'une réponse.
+ */
+async function controlerFiltres(lire: Lecteur, grille: DemandeLignes['grille'], filtres: Filtre[]): Promise<string[]> {
+  if (filtres.length === 0) return [];
+  const tout = await lire('grille.lire', { grille, filtres: [], statut: 'tous' });
+  const avis: string[] = [];
+  for (const f of filtres) {
+    const colonne = tout.colonnes.find((c) => c.cle === f.champ);
+    if (!colonne) throw new Error(`La colonne « ${f.champ} » n'existe pas. Colonnes possibles : ${tout.colonnes.map((c) => c.cle).join(', ')}`);
+    if (colonne.type !== 'texte' || f.operateur === '>=' || f.operateur === '<=') continue;
+    const operateur = f.operateur === 'DIFFÉRENT DE' ? '=' : f.operateur;
+    if ((await lire('grille.lire', { grille, filtres: [{ ...f, operateur }], statut: 'tous' })).lignes.length > 0) continue;
+    const valeurs = [...new Set(tout.lignes.map((l) => String(l.valeurs[f.champ] ?? '')))].filter(Boolean);
+    // « Annulé différent de Oui » est juste même si rien n'est annulé : la colonne est alors vide.
+    if (valeurs.length === 0) continue;
+    avis.push(`Aucun enregistrement n'a la valeur « ${f.valeur} » dans la colonne ${colonne.titre}. ${valeurs.length <= LISTE_COURTE ? `Valeurs présentes : ${valeurs.join(', ')}` : `Exemples de valeurs : ${valeurs.slice(0, 3).join(', ')}`}.`);
+  }
+  return avis;
+}
+
 export interface DemandeLignes { grille: (typeof GRILLES_LISIBLES)[number]; filtres?: Filtre[]; tri?: { champ: string; sens: 'asc' | 'desc' }; limite?: number }
 
 export async function lireLignes(lire: Lecteur, p: DemandeLignes): Promise<TableauSource> {
+  const avis = await controlerFiltres(lire, p.grille, p.filtres ?? []);
   const r = await lire('grille.lire', { grille: p.grille, filtres: p.filtres ?? [], statut: 'tous', ...(p.tri ? { tri: p.tri } : {}) });
   const critere = (p.filtres ?? []).map((f) => `${r.colonnes.find((c) => c.cle === f.champ)?.titre ?? f.champ} ${f.operateur.toLowerCase()} ${f.valeur}`).join(', ');
   return {
     titre: critere ? `${r.titre} (${critere})` : r.titre, total: r.lignes.length,
     colonnes: r.colonnes.map((c) => ({ titre: c.titre, type: genre(c.type) })),
     lignes: r.lignes.slice(0, Math.min(p.limite ?? LIMITE, LIMITE)).map((l) => r.colonnes.map((c) => cellule(l.valeurs[c.cle], c.type))),
+    ...(avis.length ? { avis } : {}),
   };
 }
 
 /** Regroupe une grille par colonne : le calcul est fait ici, jamais par le modèle. */
 export async function regrouper(lire: Lecteur, p: { grille: DemandeLignes['grille']; par: string; mesure: string; filtres?: Filtre[] }): Promise<TableauSource> {
+  const avis = await controlerFiltres(lire, p.grille, p.filtres ?? []);
   const r = await lire('grille.lire', { grille: p.grille, filtres: p.filtres ?? [], statut: 'tous' });
   const [par, mesure] = [p.par, p.mesure].map((cle) => r.colonnes.find((c) => c.cle === cle));
   if (!par || mesure?.type !== 'montant') throw new Error(`Colonnes possibles : ${r.colonnes.map((c) => `${c.cle}${c.type === 'montant' ? ' (montant)' : ''}`).join(', ')}`);
@@ -42,7 +68,7 @@ export async function regrouper(lire: Lecteur, p: { grille: DemandeLignes['grill
   }
   const lignes = [...groupes].map(([k, [n, s]]) => [k, String(n), s]).sort((a, b) => Number(b[2]) - Number(a[2]));
   const critere = (p.filtres ?? []).map((f) => `, ${r.colonnes.find((c) => c.cle === f.champ)?.titre.toLowerCase() ?? f.champ} ${f.operateur.toLowerCase()} ${f.valeur}`).join('');
-  return { titre: `${r.titre}, ${mesure.titre.toLowerCase()} par ${par.titre.toLowerCase()}${critere}`, total: lignes.length, colonnes: [{ titre: par.titre, type: 'texte' }, { titre: 'Nombre', type: 'texte' }, { titre: mesure.titre, type: 'montant' }], lignes: lignes.slice(0, LIMITE) };
+  return { titre: `${r.titre}, ${mesure.titre.toLowerCase()} par ${par.titre.toLowerCase()}${critere}`, total: lignes.length, colonnes: [{ titre: par.titre, type: 'texte' }, { titre: 'Nombre', type: 'texte' }, { titre: mesure.titre, type: 'montant' }], lignes: lignes.slice(0, LIMITE), ...(avis.length ? { avis } : {}) };
 }
 
 export async function lireRapport(lire: Lecteur, p: { rapport: (typeof RAPPORTS_LISIBLES)[number]; dePeriode: string; aPeriode: string; duCompte?: string; auCompte?: string }): Promise<TableauSource> {

@@ -5,7 +5,7 @@ import { codeErreur, JOUR, monter } from './aides.ts';
 import { FICHES } from '../../moteur/fiches.ts';
 import { avis, redigerBilan, statistiques, type RapportVersable } from '../../moteur/campagne.ts';
 import { ANALYSES_SECOURS, BILLETS, verifierAnalyse } from '../../moteur/ia/billets.ts';
-import { montantsSansSource, QUESTIONS, regrouper, type Lecteur } from '../../moteur/ia/questions.ts';
+import { lireLignes, montantsSansSource, QUESTIONS, regrouper, type Lecteur } from '../../moteur/ia/questions.ts';
 import { compter } from '../../moteur/texte.ts';
 import { trierLocalement } from '../../moteur/ia/triage.ts';
 import { trouverEcran } from '../../moteur/menus.ts';
@@ -169,6 +169,14 @@ describe('questions sur les données', () => {
   });
   it("respecte les droits de la personne qui demande", async () => {
     await expect(QUESTIONS.find((q) => q.cle === 'paie')!.repondre(lecteur(monter({ utilisateur: 'commis' })), JOUR)).rejects.toMatchObject({ code: 9403 });
+  });
+  it("avertit d'un filtre sans effet au lieu de laisser croire à une réponse", async () => {
+    const lire = lecteur(monter());
+    const s = await lireLignes(lire, { grille: 'facturesCap', filtres: [{ champ: 'statut', operateur: 'CONTIENT', valeur: 'attente' }] });
+    expect(s).toMatchObject({ total: 0, avis: [expect.stringContaining('À approuver')] });
+    expect((await regrouper(lire, { grille: 'facturesCar', par: 'nom', mesure: 'solde', filtres: [{ champ: 'statut', operateur: 'DIFFÉRENT DE', valeur: 'payé' }] })).avis?.[0]).toContain('Encaissée');
+    expect((await lireLignes(lire, { grille: 'facturesCap', filtres: [{ champ: 'statut', operateur: '=', valeur: 'à approuver' }] })).avis).toBeUndefined();
+    await expect(lireLignes(lire, { grille: 'facturesCap', filtres: [{ champ: 'etat', operateur: '=', valeur: 'x' }] })).rejects.toThrow('Colonnes possibles');
   });
   it('signale un montant inventé', async () => {
     const s = await regrouper(lecteur(monter()), { grille: 'facturesCap', par: 'nom', mesure: 'total' });

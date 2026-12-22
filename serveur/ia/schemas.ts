@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { AnalyseBillet, BilanCampagne, ExplicationEcart, TestGenere, Triage } from '../../moteur/ia/contrats.ts';
 import type { PropositionFacture } from '../../moteur/ia/saisie.ts';
+import { elementsDe, MODULES } from '../../moteur/menus.ts';
+
+/** Liste fermée : le modèle ne peut pas désigner un écran qui n'existe pas. */
+const ECRANS = MODULES.flatMap(elementsDe).filter((e) => e.ecran).map((e) => e.pgm);
 
 /** Schémas imposés au modèle. « satisfies » garantit qu'ils suivent les contrats du moteur. */
 export const schemaFacture = z.object({
@@ -51,7 +55,7 @@ export const schemaTest = z.object({
 export const schemaBillet = z.object({
   categorie: z.enum(['Question', 'Anomalie', "Demande d'accès", 'Amélioration']),
   gravite: z.enum(['Faible', 'Moyenne', 'Élevée']),
-  pgm: z.string().nullable().describe("Code de l'écran concerné, pris dans la liste fournie, ou null"),
+  pgm: z.enum(ECRANS).nullable().describe("Code de l'écran concerné, pris dans la liste fournie, ou null"),
   codeMessage: z.number().int().nullable().describe('Code du message cité par le client, pris dans la liste fournie, ou null'),
   resume: z.string().describe("Deux phrases au plus, pour le collègue du soutien : la cause probable"),
   reponse: z.string().describe('Réponse complète au client, prête à relire'),

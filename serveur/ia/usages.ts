@@ -71,7 +71,7 @@ export function trierEchecs(r: RapportQA) {
   const titres = r.echecs.map((e) => e.test);
   return demander({
     usage: 'triage', effort: 'medium', schema: schemaTriage,
-    consigne: `Tu tries les échecs d'une suite Playwright pour une équipe QA. L'enjeu : ne pas confondre un problème d'accès avec une régression du logiciel. Un délai dépassé sur un sélecteur ne dit rien de sa cause ; regarde d'abord les réponses HTTP, l'avertissement affiché, l'adresse et les boutons présents.
+    consigne: `Tu tries les échecs d'une suite Playwright pour une équipe QA. L'enjeu : ne pas confondre un problème d'accès avec une régression du logiciel. Un délai dépassé sur un sélecteur ne dit rien de sa cause ; regarde d'abord les réponses HTTP, l'avertissement affiché, l'adresse et les boutons présents. « ecransRefuses » liste les écrans retirés au compte de test : ils disparaissent de ses menus.
 
 Catégories :
 - SESSION : la session est expirée ou invalidée.
@@ -138,7 +138,7 @@ ${TESTS_SECOURS[fiche.id === 'CAP-01' ? 'CAR-01' : 'CAP-01']!.code}`,
 /** Les montants partent vers le modèle déjà mis en forme : il n'a aucune conversion à faire. */
 function presenter(s: TableauSource): string {
   const rendre = (v: string | number | null, i: number) => (v === null ? '' : typeof v === 'number' ? `${formater(v)}${s.colonnes[i]!.type === 'pourcent' ? ' %' : ''}` : v);
-  return [`${s.titre} : ${s.lignes.length} ligne(s) montrée(s) sur ${s.total}`, s.colonnes.map((c) => c.titre).join(' | '), ...s.lignes.map((l) => l.map(rendre).join(' | '))].join('\n');
+  return [...(s.avis ?? []), `${s.titre} : ${s.lignes.length} ligne(s) montrée(s) sur ${s.total}`, s.colonnes.map((c) => c.titre).join(' | '), ...s.lignes.map((l) => l.map(rendre).join(' | '))].join('\n');
 }
 
 /** Répond à une question avec des outils en lecture seule, qui passent par les droits de l'utilisateur. */
@@ -146,7 +146,7 @@ export function repondreQuestion(lire: Lecteur, question: string, jour: string) 
   const sources: TableauSource[] = [];
   const outil = async (p: Promise<TableauSource>) => { const s = await p; sources.push(s); return presenter(s); };
   const filtres = z.array(z.object({ champ: z.string(), operateur: z.enum(OPERATEURS), valeur: z.string() })).optional();
-  const colonnes = GRILLES_LISIBLES.map((g) => `${g} : ${GRILLES[g]!.colonnes.map((c) => `${c.cle}${c.type === 'montant' ? ' ($)' : ''}`).join(', ')}`).join('\n');
+  const colonnes = GRILLES_LISIBLES.map((g) => `${g} : ${GRILLES[g]!.colonnes.map((c) => `${c.cle} (${c.titre}${c.type === 'montant' ? ', $' : ''})`).join(', ')}`).join('\n');
   const periode = z.string().regex(/^\d{4}-\d{2}$/).describe('AAAA-MM');
   return consulter<ReponseQuestion>({
     usage: 'question', contenu: question,

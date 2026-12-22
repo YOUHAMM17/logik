@@ -58,7 +58,7 @@ export interface RapportQA {
 export interface TestGenere { code: string; hypotheses: string[]; couverture: { etape: string; assertion: string }[] }
 export interface BilanCampagne { titre: string; faits: string[]; risques: string[]; recommandation: string }
 
-export interface TableauSource { titre: string; colonnes: { titre: string; type: 'texte' | 'montant' | 'pourcent' }[]; lignes: (string | number | null)[][]; total: number }
+export interface TableauSource { titre: string; colonnes: { titre: string; type: 'texte' | 'montant' | 'pourcent' }[]; lignes: (string | number | null)[][]; total: number; /** Filtre dont la valeur n'existe pas dans la colonne. */ avis?: string[] }
 export interface ReponseQuestion { reponse: string; sources: TableauSource[] }
 
 export type CategorieBillet = 'Question' | 'Anomalie' | "Demande d'accès" | 'Amélioration';
