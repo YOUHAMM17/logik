@@ -6,7 +6,7 @@ export interface ReponseIA<T> {
   mode: ModeIA;
   donnees: T;
   /** Présent seulement si un modèle a réellement répondu. */
-  appel?: { modele: string; date: string; dureeMs: number; jetonsEntree: number; jetonsSortie: number };
+  appel?: { modele: string; /** Vrai si un modèle ouvert a répondu sur ce poste. */ local?: boolean; date: string; dureeMs: number; jetonsEntree: number; jetonsSortie: number };
   /** Pourquoi le mode secours a pris le relais. */
   raison?: string;
 }

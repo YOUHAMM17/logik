@@ -61,6 +61,29 @@ La clé peut aussi se mettre dans le fichier `.env`, qui n'est jamais publié. �
 
 N'y mettez pas de vraies factures : c'est un prototype.
 
+## Ou utiliser un modèle ouvert, sans clé ni frais
+
+Logik peut aussi faire travailler un petit modèle ouvert, servi sur le poste par [Ollama](https://ollama.com/download). Rien n'est envoyé à un fournisseur d'IA.
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+Puis, dans le fichier `.env` :
+
+```text
+LOGIK_FOURNISSEUR=local
+LOGIK_MODELE=qwen3.5:4b
+```
+
+Les consignes, les schémas et les contrôles sont les mêmes qu'avec Claude ; seul le modèle change. Un modèle de Hugging Face au format GGUF fonctionne aussi, sous la forme `hf.co/organisation/modele`.
+
+Pour mesurer un modèle sur les vraies tâches de Logik :
+
+```bash
+npm run evaluer
+```
+
 ## Commandes
 
 | Commande | Effet |
@@ -71,6 +94,7 @@ N'y mettez pas de vraies factures : c'est un prototype.
 | `npm run test:web` | Mêmes scénarios sur l'édition web (après `npm run build:web`) |
 | `npm run verifier` | Types, tests et scénarios des deux éditions |
 | `npm run rapports` | Réenregistre les exécutions montrées dans l'édition web |
+| `npm run evaluer` | Note le modèle d'IA configuré sur 19 cas dont la bonne réponse est connue |
 | `npm run mesures` | Recompte les chiffres de la page « Comment Logik a été construit » |
 | `npm run publier` | Publie l'édition web sur GitHub Pages |
 

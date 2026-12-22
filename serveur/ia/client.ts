@@ -7,6 +7,7 @@ import type { z } from 'zod';
 import type { ReponseIA } from '../../moteur/ia/contrats.ts';
 import { config } from '../config.ts';
 import { ecrireJson, lireJson } from '../fichiers.ts';
+import { consulterLocal, demanderLocal } from './local.ts';
 
 export interface EntreeJournal {
   date: string; usage: string; mode: ReponseIA<unknown>['mode']; modele: string; dureeMs: number;
@@ -23,6 +24,8 @@ export const lireJournal = () => lireJson<EntreeJournal[]>(cheminJournal()) ?? [
 const journaliser = (e: EntreeJournal) => ecrireJson(cheminJournal(), [e, ...lireJournal()].slice(0, 200));
 
 let client: Anthropic | null = null;
+const claude = () => (client ??= new Anthropic({ timeout: 90_000, maxRetries: 1 }));
+const local = config.fournisseur === 'local';
 
 interface Usage { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }
 interface Resultat<T> { donnees: T; modele: string; usages: Usage[] }
@@ -33,7 +36,7 @@ interface Essai<T> {
   empreinte: unknown[];
   /** Faux quand la réponse dépend de données qui changent : la rejouer afficherait des chiffres périmés. */
   rejouer: boolean;
-  appeler: (client: Anthropic) => Promise<Resultat<T>>;
+  appeler: () => Promise<Resultat<T>>;
   /** Réponse du mode secours ; null si aucune n'existe pour cette demande. */
   secours: () => T | null | Promise<T | null>;
 }
@@ -53,19 +56,18 @@ function expliquerErreur(e: unknown): string {
  * pour la même demande, puis mode secours. L'interface affiche toujours lequel a servi.
  */
 async function essayer<T>(d: Essai<T>): Promise<ReponseIA<T> | null> {
-  const empreinte = createHash('sha256').update(JSON.stringify([d.usage, config.modele, ...d.empreinte])).digest('hex').slice(0, 24);
+  const empreinte = createHash('sha256').update(JSON.stringify([d.usage, config.fournisseur, config.modele, ...d.empreinte])).digest('hex').slice(0, 24);
   const enregistrement = join(config.donnees, 'ia', `${d.usage}-${empreinte}.json`);
   const debut = Date.now();
   let raison = "Aucun accès à l'IA n'est configuré sur ce poste.";
 
   if (config.ia) {
     try {
-      client ??= new Anthropic({ timeout: 90_000, maxRetries: 1 });
-      const { donnees, modele, usages } = await d.appeler(client);
+      const { donnees, modele, usages } = await d.appeler();
       const total = (f: (u: Usage) => number) => usages.reduce((x, u) => x + f(u), 0);
       const [pe, ps] = PRIX[modele] ?? [0, 0];
       const appel = {
-        modele, date: new Date().toISOString(), dureeMs: Date.now() - debut,
+        modele, ...(local ? { local } : {}), date: new Date().toISOString(), dureeMs: Date.now() - debut,
         jetonsEntree: total((u) => u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0)), jetonsSortie: total((u) => u.output_tokens),
       };
       journaliser({ ...appel, usage: d.usage, mode: 'direct', coutEstime: (appel.jetonsEntree * pe + appel.jetonsSortie * ps) / 1_000_000 });
@@ -101,16 +103,15 @@ export interface Demande<T> {
 export function demander<T>(d: Demande<T>): Promise<ReponseIA<T> | null> {
   return essayer({
     usage: d.usage, empreinte: [d.consigne, d.contenu], rejouer: true, secours: d.secours,
-    async appeler(ia) {
-      const r = await ia.beta.messages.parse({
+    async appeler() {
+      const controler = (donnees: T): T => { const refus = d.valider?.(donnees); if (refus) throw new Error(refus); return donnees; };
+      if (local) { const l = await demanderLocal(d); return { ...l, donnees: controler(l.donnees) }; }
+      const r = await claude().beta.messages.parse({
         ...COMMUN, model: config.modele, system: d.consigne, messages: [{ role: 'user', content: d.contenu }],
         output_config: { effort: d.effort, format: betaZodOutputFormat(d.schema) },
       });
       if (r.stop_reason !== 'end_turn' || !r.parsed_output) throw new Error(`L'IA n'a pas terminé sa réponse (${r.stop_reason}).`);
-      const donnees = r.parsed_output as T;
-      const refus = d.valider?.(donnees);
-      if (refus) throw new Error(refus);
-      return { donnees, modele: r.model, usages: [r.usage] };
+      return { donnees: controler(r.parsed_output as T), modele: r.model, usages: [r.usage] };
     },
   });
 }
@@ -121,8 +122,9 @@ const TOURS_MAX = 8;
 export function consulter<T>(d: { usage: string; consigne: string; contenu: string; outils: BetaRunnableTool[]; conclure: (texte: string) => T; secours: Essai<T>['secours'] }): Promise<ReponseIA<T> | null> {
   return essayer({
     usage: d.usage, empreinte: [d.contenu], rejouer: false, secours: d.secours,
-    async appeler(ia) {
-      const boucle = ia.beta.messages.toolRunner({
+    async appeler() {
+      if (local) { const { texte, ...l } = await consulterLocal({ ...d, toursMax: TOURS_MAX }); return { ...l, donnees: d.conclure(texte) }; }
+      const boucle = claude().beta.messages.toolRunner({
         ...COMMUN, model: config.modele, system: d.consigne, messages: [{ role: 'user', content: d.contenu }],
         output_config: { effort: 'medium' }, tools: d.outils, max_iterations: TOURS_MAX,
       });

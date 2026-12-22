@@ -12,9 +12,9 @@ export const schemaFacture = z.object({
   lignes: z.array(z.object({
     compte: z.string().describe('Code du plan comptable fourni'),
     commentaire: z.string(),
-    taxable: z.boolean(),
+    taxable: z.boolean().describe('Vrai si la TPS et la TVQ s\'appliquent à cette ligne'),
     montant: z.number().describe('Montant avant taxes, en dollars'),
-  })),
+  })).describe('Articles et services seulement. La TPS, la TVQ, les sous-totaux et le total ne sont jamais des lignes'),
   tps: z.number(),
   tvq: z.number(),
   total: z.number().describe('Total imprimé, même s\'il semble erroné'),
