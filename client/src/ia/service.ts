@@ -2,6 +2,7 @@ import { appeler, EDITION, requete } from '../api.ts';
 import type { AnalyseBillet, BilanCampagne, ExplicationEcart, RapportQA, ReponseQuestion, ReponseIA, TestGenere, Triage } from '../../../moteur/ia/contrats.ts';
 import { saisieSecours, type PropositionFacture } from '../../../moteur/ia/saisie.ts';
 import { expliquerLocalement } from '../../../moteur/ia/ecarts.ts';
+import { rapprocherLocalement, type EntreeConciliation, type Rapprochement } from '../../../moteur/ia/banque.ts';
 import { TESTS_SECOURS } from '../../../moteur/ia/essais.ts';
 import { ANALYSES_SECOURS, BILLETS } from '../../../moteur/ia/billets.ts';
 import { questionPrete } from '../../../moteur/ia/questions.ts';
@@ -45,6 +46,9 @@ export const ia = {
     if (EDITION === 'locale') return requete('ia/saisie', { texte });
     const jour = contexte.value!.aujourdhui;
     return parRelais('saisie', async () => poster('saisie', await appeler('ia.entreeFacture', { texte })), () => saisieSecours(texte, jour), 'Le mode secours ne connaît que les trois exemples fournis.');
+  },
+  async conciliation(e: EntreeConciliation): Promise<ReponseIA<Rapprochement>> {
+    return EDITION === 'locale' ? requete('ia/conciliation', {}) : parRelais('conciliation', () => poster('conciliation', e), () => rapprocherLocalement(e), '');
   },
   async ecarts(rapport: RapportComparable, criteres: Criteres, comparaison: Comparaison): Promise<ReponseIA<ExplicationEcart>> {
     return EDITION === 'locale' ? requete('ia/ecarts', { rapport, criteres }) : parRelais('ecarts', () => poster('ecarts', comparaison), () => expliquerLocalement(comparaison), '');

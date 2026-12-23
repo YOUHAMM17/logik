@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Demande } from '../moteur/ia/demandes.ts';
-import { demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeTest, demandeTriage } from '../moteur/ia/demandes.ts';
+import { demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeRapprochement, demandeTest, demandeTriage } from '../moteur/ia/demandes.ts';
 import { decrireChamps, extraireJson, type Champ } from '../moteur/ia/ouvert.ts';
 import type { AppelOutil, MessageOutil, ReponseRelais, TourQuestion } from '../moteur/ia/relais.ts';
 
@@ -125,6 +125,7 @@ const USAGES: Record<string, Traitement> = {
   saisie: (env, m, c) => repondre(env, m, demandeFacture(ENTREES.facture.parse(c))),
   billet: (env, m, c) => repondre(env, m, demandeBillet(ENTREES.billet.parse(c).texte)),
   question: (env, m, c) => tourQuestion(env, m, ENTREES.question.parse(c) as Parameters<typeof tourQuestion>[2]),
+  conciliation: (env, m, c) => repondre(env, m, demandeRapprochement(ENTREES.libre.parse(c) as never)),
   ecarts: (env, m, c) => repondre(env, m, demandeEcarts(ENTREES.libre.parse(c) as never)),
   triage: (env, m, c) => repondre(env, m, demandeTriage(ENTREES.libre.parse(c) as never)),
   generation: (env, m, c) => repondre(env, m, demandeTest(ENTREES.libre.parse(c) as never)),

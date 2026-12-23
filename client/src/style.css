@@ -385,3 +385,20 @@ input.heures { width: 80px; }
 .espace { gap: 12px 20px; max-width: 90ch; }
 .decisions { padding-left: 22px; max-width: 90ch; }
 .decisions li { margin-bottom: 8px; }
+
+/* Conciliation bancaire */
+.equation { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; margin: 14px 0; background: var(--moyen); border: 1px solid var(--moyen); }
+.equation div { padding: 8px 12px; background: #fff; }
+.equation dt { font-size: 12px; }
+.equation dd { margin: 0; font-size: 18px; font-weight: bold; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.equation .ecart { background: #fdeaea; color: var(--refus); }
+.equation.juste .ecart { background: #e4f3e2; color: var(--succes); }
+.a-regler { margin: 10px 0; padding: 10px 14px; border: 1px solid #b9c4b8; border-radius: 8px; }
+.a-regler.choisie { border-color: var(--fonce); background: #fbfdfb; }
+.a-regler header { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.a-regler header .montant { margin-left: auto; font-size: 16px; }
+.a-regler .proposition { max-width: 90ch; }
+.a-regler select { max-width: 100%; }
+.fichier { position: absolute; width: 1px !important; height: 1px; min-height: 0 !important; opacity: 0; }
+label.bouton { position: relative; cursor: pointer; }
+label.bouton:focus-within { outline: 2px solid var(--fonce); outline-offset: 2px; }

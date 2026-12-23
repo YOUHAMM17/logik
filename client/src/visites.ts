@@ -31,7 +31,7 @@ export const VISITES: Visite[] = [
       { route: '/page/questions', cible: '.suggestions', titre: 'Chercher les doublons', texte: "« Y a-t-il des factures fournisseurs en double ? » en trouve un, dont le numéro ne diffère que d'une lettre." },
       { route: '/page/approbations', cible: '.defilement', titre: 'Faire approuver', texte: "Sélectionnez une facture, puis approuvez-la ou refusez-la avec un motif. Un refus s'annule par écriture inverse : rien ne s'efface." },
       { route: '/page/traitementPaie', cible: '.defilement', titre: 'Préparer la paie', texte: "Ajustez les heures, calculez, puis inscrivez. Les taux sont fictifs, mais l'écriture au grand livre est complète." },
-      { route: '/page/finPeriode', cible: '.controles', titre: 'Fermer le mois', texte: "Sept contrôles. Ceux en rouge bloquent la fermeture et mènent à l'écran à corriger." },
+      { route: '/page/finPeriode', cible: '.controles', titre: 'Fermer le mois', texte: "Huit contrôles. Ceux en rouge bloquent la fermeture et mènent à l'écran à corriger." },
     ],
   },
   {

@@ -10,10 +10,11 @@ export const LIBELLES_CHAMP: Record<string, string> = {
   transaction: 'Transaction GL', approbation: 'Approbation', motifRefus: 'Motif du refus', noPaiement: 'No paiement', montant: 'Montant', factures: 'Factures', annule: 'Annulé', annulee: 'Annulée', lot: 'Lot', type: 'Type',
   poste: 'Poste', taux: 'Taux horaire', heures: 'Heures', embauche: "Date d'embauche", brut: 'Brut', retenues: 'Retenues', net: 'Net', chargesEmployeur: "Charges de l'employeur", role: 'Rôle', restrictions: 'Écrans refusés', compte: 'Compte',
   modePaiement: 'Mode de paiement', neq: 'NEQ', langue: 'Langue', contact: 'Contact', province: 'Province', territoire: 'Territoire', creeLe: 'Créé le',
+  soldeFin: 'Solde du relevé', lignesReglees: 'Lignes réglées', concilie: 'Concilié par',
   version: 'Version', ouverteLe: 'Ouverte le', fermeeLe: 'Fermée le', fichesAjoutees: 'Fiches ajoutées', essai: 'Essai', testeur: 'Testeur', mode: 'Mode', par: 'Constaté par', note: 'Note',
 };
 /** Champs exprimés en cents, à présenter comme des montants. */
-const MONETAIRES = new Set(['total', 'solde', 'montant', 'sousTotal', 'tps', 'tvq', 'taux', 'brut', 'net', 'retenues', 'chargesEmployeur', 'budget', 'heures', 'prix', 'debit', 'credit']);
+const MONETAIRES = new Set(['total', 'solde', 'montant', 'sousTotal', 'tps', 'tvq', 'taux', 'brut', 'net', 'retenues', 'chargesEmployeur', 'budget', 'heures', 'soldeFin', 'prix', 'debit', 'credit']);
 
 type Objet = Record<string, unknown>;
 interface Suivi { objet: string; cle: string; liste: (v: Instantane) => Objet[] }
@@ -33,6 +34,7 @@ const SUIVIS: Suivi[] = [
   { objet: 'Encaissement', cle: 'lot', liste: de('encaissements') },
   { objet: 'Employé', cle: 'code', liste: de('employes') },
   { objet: 'Paie', cle: 'no', liste: de('paies') },
+  { objet: 'Relevé bancaire', cle: 'no', liste: (v) => v.d.releves.map((r) => ({ no: r.no, periode: r.periode, soldeFin: r.soldeFin, lignesReglees: `${r.lignes.filter((l) => l.mode).length} sur ${r.lignes.length}`, concilie: r.concilie })) },
   { objet: 'Utilisateur', cle: 'code', liste: (v) => v.utilisateurs as unknown as Objet[] },
   { objet: 'Campagne', cle: 'version', liste: (v) => v.campagnes.map(({ version, ouverteLe, fermeeLe, fichesAjoutees }) => ({ version, ouverteLe, fermeeLe, fichesAjoutees: fichesAjoutees.map((f) => `${f.id} ${f.titre}`) })) },
   { objet: 'Essai', cle: 'essai', liste: (v) => v.campagnes.flatMap((c) => [...new Set([...Object.keys(c.resultats), ...Object.keys(c.attributions)])].map((f) => ({ essai: `${c.version} ${f}`, testeur: c.attributions[f], ...c.resultats[f] }))) },
@@ -40,7 +42,7 @@ const SUIVIS: Suivi[] = [
 /** Partagés par toutes les compagnies et les deux environnements : leur trace doit l'être aussi. */
 export const COMMUNS = ['Utilisateur', 'Campagne', 'Essai'];
 
-const NATURES: Record<string, string> = { annuler: 'annulation', refuser: 'refus', approuver: 'approbation', detruire: 'destruction', payer: 'paiement', importer: 'versement', cloturer: 'fermeture', fermer: 'fermeture' };
+const NATURES: Record<string, string> = { annuler: 'annulation', refuser: 'refus', approuver: 'approbation', detruire: 'destruction', payer: 'paiement', importer: 'versement', cloturer: 'fermeture', fermer: 'fermeture', conclure: 'conciliation' };
 function natureDe(action: string, changements: Changement[]): string {
   return NATURES[action.split('.').at(-1)!] ?? (changements.every((c) => c.genre === 'modification') ? 'modification' : 'création');
 }

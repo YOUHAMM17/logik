@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AnalyseBillet, BilanCampagne, ExplicationEcart, TestGenere, Triage } from './contrats.ts';
 import type { PropositionFacture } from './saisie.ts';
+import type { Rapprochement } from './banque.ts';
 import { elementsDe, MODULES } from '../menus.ts';
 
 /** Liste fermée : le modèle ne peut pas désigner un écran qui n'existe pas. */
@@ -63,6 +64,16 @@ export const schemaBillet = z.object({
   fiche: z.object({ titre: z.string(), etapes: z.array(z.string()), resultat: z.string().describe('Résultat attendu si le logiciel fonctionne') }).nullable().describe("Fiche d'essai pour reproduire, seulement pour une anomalie"),
   signalements: z.array(z.string()).describe('Risques de sécurité ou de fraude, sinon vide'),
 }) satisfies z.ZodType<AnalyseBillet>;
+
+export const schemaRapprochement = z.object({
+  propositions: z.array(z.object({
+    ligne: z.number().int().describe('Numéro de la ligne du relevé'),
+    action: z.enum(['apparier', 'ecart', 'ecriture', 'examiner']).describe("apparier : les transactions choisies totalisent exactement la ligne. ecart : c'est la bonne transaction, mais le montant diffère. ecriture : le grand livre ignore ce mouvement. examiner : impossible à expliquer"),
+    transactions: z.array(z.number().int()).describe('Numéros des transactions en circulation qui expliquent la ligne, vide pour ecriture et examiner'),
+    compte: z.string().nullable().describe("Code du compte qui reçoit la différence (ecart) ou le montant entier (ecriture), pris dans la liste, sinon null"),
+    explication: z.string().describe('Une ou deux phrases pour la personne qui décide'),
+  })),
+}) satisfies z.ZodType<Rapprochement>;
 
 /** Le titre et le verdict sont calculés par le code : le modèle ne les rédige pas. */
 export const schemaBilan = z.object({

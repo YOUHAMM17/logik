@@ -6,6 +6,7 @@ import * as cap from './cap.ts';
 import * as car from './car.ts';
 import * as paie from './paie.ts';
 import { controlerPeriode } from './periode.ts';
+import * as banque from './conciliation.ts';
 import { COMMUNS, comparerInstantanes, inscrire } from './audit.ts';
 import * as campagne from './campagne.ts';
 import { tableauDeBord } from './tableau.ts';
@@ -15,6 +16,7 @@ import { produireRapport, type Criteres } from './rapports.ts';
 import { comparer, type RapportComparable } from './comparaison.ts';
 import { COMPAGNIES, semer } from './semis.ts';
 import { elementsDe, MODULES } from './menus.ts';
+import { entreeConciliation } from './ia/banque.ts';
 import { entreeFacture, verifierSaisie, type PropositionFacture } from './ia/saisie.ts';
 
 export const VERSION = '1.2.0';
@@ -84,6 +86,20 @@ const ACTIONS = {
     const [annee, mois] = p.periode.split('-').map(Number) as [number, number];
     return gl.definirPeriode(r, { annee, mois, ouverte: false });
   }, '10.20.220'),
+  'conciliation.lire': lire(({ d, ctx }: Requete, _p: Record<string, never>) => {
+    const r = banque.releveOuvert(d) ?? null;
+    const prochaine = banque.prochainePeriode(d, ctx.aujourdhui);
+    return {
+      releve: r, etat: r ? banque.etatConciliation(d, r) : null, groupes: r ? banque.trouverGroupes(d, r) : [], pourIA: r ? entreeConciliation(d, r) : null,
+      comptes: d.comptes.filter(banque.estCompteAjustement).map(({ code, nom }) => ({ code, nom })),
+      concilies: d.releves.filter((x) => x.concilie).map(({ periode, soldeFin, concilie, lignes }) => ({ periode, soldeFin, concilie: concilie!, lignes: lignes.length })),
+      prochaine, exemple: !r && prochaine ? banque.releveExemple(d, prochaine) : null,
+    };
+  }, '10.20.210'),
+  'conciliation.importer': muter(banque.importerReleve, '10.20.210'),
+  'conciliation.regler': muter(banque.reglerLigne, '10.20.210'),
+  'conciliation.detacher': muter(banque.detacherLigne, '10.20.210'),
+  'conciliation.conclure': muter((r: Requete, _p: Record<string, never>) => banque.conclureReleve(r), '10.20.210'),
   'budgets.enregistrer': muter(gl.enregistrerBudget, '10.10.110'),
   'transactions.obtenir': lire(({ d }: Requete, p: { no: number }) => trouver(d.transactions.find((x) => x.no === p.no)), '10.20.201'),
   'transactions.enregistrer': muter(gl.enregistrerTransaction, '10.20.201'),

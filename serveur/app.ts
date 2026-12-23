@@ -15,7 +15,7 @@ import { FICHES } from '../moteur/fiches.ts';
 import { config, RACINE } from './config.ts';
 import { ecrireJson, lireJson } from './fichiers.ts';
 import { lireJournal } from './ia/client.ts';
-import { analyserBillet, controlerCode, expliquerEcarts, genererTest, lireFacture, rediger, repondreQuestion, trierEchecs } from './ia/usages.ts';
+import { analyserBillet, controlerCode, expliquerEcarts, genererTest, lireFacture, rapprocher, rediger, repondreQuestion, trierEchecs } from './ia/usages.ts';
 import { DOSSIER_QA, etatQA, lancerSuite, lireRapports } from './qa.ts';
 
 /** Seul ce poste peut parler au serveur : il écrit des fichiers et lance des tests. */
@@ -83,6 +83,11 @@ export function creerApp() {
   });
   app.post<{ Body: { rapport: RapportComparable; criteres: Criteres } }>('/api/ia/ecarts', async (r) =>
     expliquerEcarts(appeler<Comparaison>(r, 'comparaison.executer', r.body)));
+  app.post('/api/ia/conciliation', async (r) => {
+    const { pourIA } = appeler<Reponse<'conciliation.lire'>>(r, 'conciliation.lire', {});
+    if (!pourIA) throw erreur('RELEVE_AUCUN');
+    return rapprocher(pourIA);
+  });
   app.post<{ Body: { id: string } }>('/api/ia/triage', async (r) => {
     exigerAdmin(r);
     const rapport = lireRapports().find((x) => x.id === r.body.id);

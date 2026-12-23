@@ -26,7 +26,7 @@ export const MODULES: Module[] = [
       ] },
       { titre: 'Transactions', elements: [
         g('10.20.201', 'Transactions au GL', 'transactions'), x('10.20.203', 'Transactions récurrentes'), 'filet',
-        x('10.20.210', 'Conciliation bancaire'), p('10.20.220', 'Fin de période', 'finPeriode'),
+        p('10.20.210', 'Conciliation bancaire', 'conciliation'), p('10.20.220', 'Fin de période', 'finPeriode'),
       ] },
       { titre: 'Rapports', elements: [
         r('10.30.301', 'Plan comptable', 'planComptable'), r('10.30.302', 'Journal GL', 'journalGL'), r('10.30.303', 'Bilan', 'bilan'),

@@ -7,12 +7,14 @@ import type { BilanCampagne, RapportQA, ReponseIA } from '../../moteur/ia/contra
 import type { Lecteur } from '../../moteur/ia/questions.ts';
 import { redigerBilan } from '../../moteur/campagne.ts';
 import { entreeFacture } from '../../moteur/ia/saisie.ts';
+import type { EntreeConciliation } from '../../moteur/ia/banque.ts';
 import { verifierCode } from '../../moteur/ia/essais.ts';
-import { demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeTest, demandeTriage, fichierEcran, libellesDe } from '../../moteur/ia/demandes.ts';
+import { demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeRapprochement, demandeTest, demandeTriage, fichierEcran, libellesDe } from '../../moteur/ia/demandes.ts';
 import { RACINE } from '../config.ts';
 import { consulter, demander } from './client.ts';
 
 export const lireFacture = (d: DonneesCompagnie, texte: string, aujourdhui: string) => demander(demandeFacture(entreeFacture(d, texte, aujourdhui)));
+export const rapprocher = (e: EntreeConciliation) => demander(demandeRapprochement(e));
 export const expliquerEcarts = (c: Comparaison) => demander(demandeEcarts(c));
 export const trierEchecs = (r: RapportQA) => demander(demandeTriage(r));
 export const analyserBillet = (texte: string) => demander(demandeBillet(texte));

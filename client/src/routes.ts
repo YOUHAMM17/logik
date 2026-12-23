@@ -21,6 +21,7 @@ export const router = createRouter({
         { path: 'page/paiementsLot', component: () => import('./pages/PaiementsLot.vue') },
         { path: 'page/approbations', component: () => import('./pages/Approbations.vue') },
         { path: 'page/finPeriode', component: () => import('./pages/FinPeriode.vue') },
+        { path: 'page/conciliation', component: () => import('./pages/Conciliation.vue') },
         { path: 'page/traitementPaie', component: () => import('./pages/TraitementPaie.vue') },
         { path: 'page/campagne', component: () => import('./ia/TourDeRoue.vue') },
         { path: 'page/questions', component: () => import('./ia/Questions.vue') },

@@ -200,6 +200,27 @@ export interface Paie {
   transaction: number;
 }
 
+export interface LigneReleve {
+  no: number;
+  date: string;
+  description: string;
+  /** Positif : dépôt. Négatif : retrait. */
+  montant: number;
+  /** Transactions du grand livre qui expliquent la ligne. */
+  transactions: number[];
+  /** Comment la ligne a été réglée ; null tant qu'elle ne l'est pas. */
+  mode: 'exact' | 'manuel' | 'ecart' | 'ecriture' | null;
+}
+export interface Releve {
+  no: number;
+  periode: string;
+  fin: string;
+  soldeDebut: number;
+  soldeFin: number;
+  lignes: LigneReleve[];
+  concilie: { par: string; date: string } | null;
+}
+
 export interface ChampModifie { champ: string; avant: string | null; apres: string | null }
 export interface Changement { objet: string; cle: string; genre: 'création' | 'modification' | 'destruction'; champs: ChampModifie[] }
 export interface EntreeAudit {
@@ -229,6 +250,7 @@ export interface DonneesCompagnie {
   encaissements: Encaissement[];
   employes: Employe[];
   paies: Paie[];
+  releves: Releve[];
   audit: EntreeAudit[];
   prochainNo: Record<'transaction' | 'factureCap' | 'decaissement' | 'cheque' | 'factureCar' | 'lot' | 'paie' | 'audit', number>;
 }

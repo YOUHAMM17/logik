@@ -9,7 +9,7 @@ import { comparerInstantanes, inscrire } from './audit.ts';
 import { encaisser, enregistrerFactureCar } from './car.ts';
 
 /** À incrémenter quand la forme de l'état change : une sauvegarde plus ancienne est alors ressemée. */
-export const VERSION_ETAT = 6;
+export const VERSION_ETAT = 7;
 
 export const COMPAGNIES = [
   { cle: 'erables', nom: "Office d'habitation des Érables (DÉMO)", graine: 1107, echelle: 1 },
@@ -64,6 +64,7 @@ const PLAN: Compte[] = [
   compte('613000', 'Honoraires professionnels', 'Dépense', 'Administration'),
   compte('614000', 'Téléphonie et Internet', 'Dépense', 'Administration'),
   compte('615000', 'Assurances', 'Dépense', 'Administration'),
+  compte('616000', 'Frais bancaires', 'Dépense', 'Administration'),
   compte('621000', 'Électricité', 'Dépense', 'Énergie'),
   compte('622000', 'Chauffage', 'Dépense', 'Énergie'),
   compte('631000', 'Entretien des bâtiments', 'Dépense', 'Entretien'),
@@ -77,7 +78,7 @@ const PLAN: Compte[] = [
 
 const BUDGETS: Record<string, number> = {
   511000: 74_400_000, 511500: 1_800_000, 512000: 900_000, 513000: 720_000, 519000: 240_000,
-  611000: 27_000_000, 611500: 2_430_000, 612000: 480_000, 613000: 1_500_000, 614000: 1_080_000, 615000: 3_600_000,
+  611000: 27_000_000, 611500: 2_430_000, 612000: 480_000, 613000: 1_500_000, 614000: 1_080_000, 615000: 3_600_000, 616000: 24_000,
   621000: 5_400_000, 622000: 4_200_000, 631000: 6_000_000, 632000: 3_000_000, 633000: 2_700_000, 634000: 600_000,
   641000: 8_400_000, 642000: 7_800_000,
 };
@@ -151,7 +152,7 @@ function semerCompagnie(cle: string, nom: string, graine: number, echelle: numbe
     })),
     facturesCar: [], encaissements: [],
     employes: EMPLOYES.map(([code, n, poste, taux, heures, actif = true]): Employe => ({ code, nom: n, poste, taux, heures, embauche: debut, actif })),
-    paies: [], audit: [],
+    paies: [], releves: [], audit: [],
     prochainNo: { paie: 1, audit: 1, transaction: 1001, factureCap: 501, decaissement: 201, cheque: 3001, factureCar: 11001, lot: 101 },
   };
 
