@@ -20,12 +20,15 @@ const TAILLE_MAX = 120_000;
 const JETONS_MAX = 6_000;
 
 /** Modèles offerts sur le plan gratuit, dans l'ordre d'essai : le second ne sert que si le premier est saturé. */
-export const MODELES: Record<string, (effort: Demande<unknown>['effort']) => Record<string, unknown>> = {
-  '@cf/google/gemma-4-26b-a4b-it': (effort) => ({ chat_template_kwargs: { enable_thinking: effort !== 'low' } }),
-  '@cf/zai-org/glm-4.7-flash': (effort) => ({ chat_template_kwargs: { enable_thinking: effort !== 'low' } }),
-  '@cf/qwen/qwen3.8-27b': () => ({ reasoning_effort: 'low' }),
+export const MODELES: Record<string, (reflechir: boolean) => Record<string, unknown>> = {
+  '@cf/google/gemma-4-26b-a4b-it': (reflechir) => ({ chat_template_kwargs: { enable_thinking: reflechir } }),
+  '@cf/zai-org/glm-4.7-flash': (reflechir) => ({ chat_template_kwargs: { enable_thinking: reflechir } }),
+  '@cf/qwen/qwen3.8-27b': (reflechir) => ({ chat_template_kwargs: { enable_thinking: reflechir }, ...(reflechir ? { reasoning_effort: 'low' } : {}) }),
 };
 const [PRINCIPAL, RELEVE] = Object.keys(MODELES) as [string, string];
+
+/** Choix du banc d'essai. Le site n'en envoie aucun. */
+interface Reglage { modele: string | null; reflechir: boolean }
 
 class Refus extends Error {
   constructor(readonly statut: number, message: string) { super(message); }
@@ -37,12 +40,12 @@ interface Lue { texte: string; appels: AppelOutil[]; modele: string; jetonsEntre
 /** Le numéro interne figure dans le message d'erreur, seul élément stable selon la documentation. */
 const estErreur = (e: unknown, ...codes: number[]) => codes.some((c) => new RegExp(`\\b${c}\\b`).test(`${(e as { code?: unknown }).code ?? ''} ${(e as Error).message}`));
 
-async function converser(env: Env, modele: string | null, effort: Demande<unknown>['effort'], entree: Record<string, unknown>): Promise<Lue> {
+async function converser(env: Env, { modele, reflechir }: Reglage, entree: Record<string, unknown>): Promise<Lue> {
   const candidats = modele ? [modele] : [PRINCIPAL, RELEVE];
   for (const [i, m] of candidats.entries()) {
     let r: Reponse;
     try {
-      r = await env.AI.run(m, { temperature: 0, max_completion_tokens: JETONS_MAX, ...MODELES[m]!(effort), ...entree }) as Reponse;
+      r = await env.AI.run(m, { temperature: 0, max_completion_tokens: JETONS_MAX, ...MODELES[m]!(reflechir), ...entree }) as Reponse;
     } catch (e) {
       if (estErreur(e, 3036)) throw new Refus(429, "L'allocation gratuite du jour est épuisée. Elle se renouvelle chaque soir, à minuit UTC.");
       // Saturé ou trop lent : le modèle de relève prend la demande.
@@ -68,7 +71,7 @@ function lireParametres(brut: unknown): unknown {
 }
 
 /** Une demande, une réponse contrôlée : forme d'abord, règles de Logik ensuite. */
-async function repondre<T>(env: Env, modele: string | null, d: Demande<T>): Promise<ReponseRelais<T>> {
+async function repondre<T>(env: Env, reglage: Reglage, d: Demande<T>): Promise<ReponseRelais<T>> {
   const debut = Date.now();
   const schema = z.toJSONSchema(d.schema);
   const messages = [
@@ -76,7 +79,7 @@ async function repondre<T>(env: Env, modele: string | null, d: Demande<T>): Prom
     { role: 'system', content: `${d.consigne}\n\nRéponds seulement par un objet JSON conforme à ce schéma :\n${JSON.stringify(schema)}\n\nSens des champs :\n${decrireChamps(schema as Champ).join('\n')}` },
     { role: 'user', content: d.contenu },
   ];
-  const l = await converser(env, modele, d.effort, { messages, response_format: { type: 'json_schema', json_schema: { name: d.usage, schema, strict: true } } });
+  const l = await converser(env, reglage, { messages, response_format: { type: 'json_schema', json_schema: { name: d.usage, schema, strict: true } } });
   const lu = d.schema.safeParse(extraireJson(l.texte));
   if (!lu.success) { console.error(d.usage, l.modele, lu.error.issues.slice(0, 3)); throw new Refus(502, "Le modèle n'a pas respecté le format demandé."); }
   const refus = d.valider?.(lu.data);
@@ -85,7 +88,7 @@ async function repondre<T>(env: Env, modele: string | null, d: Demande<T>): Prom
 }
 
 /** Un tour de question. Les outils s'exécutent dans le navigateur, avec les droits de la personne : ici, on ne voit que leurs résultats. */
-async function tourQuestion(env: Env, modele: string | null, e: { question: string; jour: string; echanges: MessageOutil[] }): Promise<TourQuestion> {
+async function tourQuestion(env: Env, reglage: Reglage, e: { question: string; jour: string; echanges: MessageOutil[] }): Promise<TourQuestion> {
   const debut = Date.now();
   const d = demandeQuestion(async () => { throw new Error('Lecture impossible ici'); }, e.question, e.jour);
   const messages = [
@@ -95,7 +98,7 @@ async function tourQuestion(env: Env, modele: string | null, e: { question: stri
       : { role: 'tool', tool_call_id: m.id, content: m.resultat })),
   ];
   const tools = d.outils.map((o) => ({ type: 'function', function: { name: o.name, description: o.description, parameters: z.toJSONSchema(o.entree) } }));
-  const { texte, appels, ...l } = await converser(env, modele, 'medium', { messages, tools });
+  const { texte, appels, ...l } = await converser(env, reglage, { messages, tools });
   if (!texte && appels.length === 0) throw new Refus(502, "Le modèle n'a rien répondu.");
   return { texte, appels, appel: { ...l, date: new Date().toISOString(), dureeMs: Date.now() - debut } };
 }
@@ -117,7 +120,7 @@ const ENTREES = {
   libre: z.looseObject({}),
 };
 
-type Traitement = (env: Env, modele: string | null, corps: unknown) => Promise<unknown>;
+type Traitement = (env: Env, reglage: Reglage, corps: unknown) => Promise<unknown>;
 const USAGES: Record<string, Traitement> = {
   saisie: (env, m, c) => repondre(env, m, demandeFacture(ENTREES.facture.parse(c))),
   billet: (env, m, c) => repondre(env, m, demandeBillet(ENTREES.billet.parse(c).texte)),
@@ -152,7 +155,7 @@ export async function traiter(requete: Request, env: Env): Promise<Response> {
     if (brut.length > TAILLE_MAX) throw new Refus(413, 'La demande est trop longue.');
     let corps: unknown;
     try { corps = JSON.parse(brut); } catch { throw new Refus(400, 'La demande est illisible.'); }
-    return rendre(200, await traitement(env, modele, corps));
+    return rendre(200, await traitement(env, { modele, reflechir: searchParams.get('reflexion') === 'oui' }, corps));
   } catch (e) {
     if (e instanceof Refus) return rendre(e.statut, { message: e.message });
     console.error(usage, (e as Error).message);

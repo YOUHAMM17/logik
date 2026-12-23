@@ -15,7 +15,7 @@ import { montantsSansSource, type Lecteur } from '../moteur/ia/questions.ts';
 /**
  * Banc d'essai : le modèle configuré fait les vraies tâches de Logik, et ce code note ses réponses.
  * Utilisation : node --import tsx scripts/evaluer.ts [saisie|billets|questions|tri|ecarts …]
- * LOGIK_RELAIS=https://… fait passer les demandes par le relais du site, avec LOGIK_MODELE au choix dans sa liste.
+ * LOGIK_RELAIS=https://… fait passer les demandes par le relais du site, avec LOGIK_MODELE au choix dans sa liste et LOGIK_REFLEXION=oui pour le laisser réfléchir.
  * LOGIK_EVAL_SORTIE=fichier.json enregistre les réponses ; LOGIK_EVAL_RENOTER=fichier.json les note de nouveau, sans rappeler le modèle.
  */
 const donnees = mkdtempSync(join(tmpdir(), 'logik-eval-'));
@@ -26,9 +26,9 @@ const ia = relais ? parRelais(relais) : await import('../serveur/ia/usages.ts');
 
 /** Mêmes demandes que l'édition web, envoyées au vrai relais. */
 function parRelais(adresse: string): Pick<typeof import('../serveur/ia/usages.ts'), 'lireFacture' | 'analyserBillet' | 'repondreQuestion' | 'trierEchecs' | 'expliquerEcarts'> {
-  const modele = process.env.LOGIK_MODELE ? `?modele=${encodeURIComponent(process.env.LOGIK_MODELE)}` : '';
+  const reglage = `?${new URLSearchParams({ ...(process.env.LOGIK_MODELE ? { modele: process.env.LOGIK_MODELE } : {}), ...(process.env.LOGIK_REFLEXION === 'oui' ? { reflexion: 'oui' } : {}) })}`;
   const poster: Poster = async <T>(usage: string, corps: unknown) => {
-    const r = await fetch(`${adresse}/ia/${usage}${modele}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+    const r = await fetch(`${adresse}/ia/${usage}${reglage}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
     const contenu = await r.json() as T & { message?: string };
     if (!r.ok) throw new Error(contenu.message);
     return contenu;
