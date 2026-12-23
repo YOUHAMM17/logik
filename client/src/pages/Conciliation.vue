@@ -6,7 +6,7 @@ import AvisRelais from '../ia/AvisRelais.vue';
 import { ia } from '../ia/service.ts';
 import { appeler } from '../api.ts';
 import { avertir, informer } from '../boites.ts';
-import { verifierReglement, type PropositionReglement, type Rapprochement } from '../../../moteur/ia/banque.ts';
+import { completerReglement, verifierReglement, type PropositionReglement, type Rapprochement } from '../../../moteur/ia/banque.ts';
 import { formater } from '../../../moteur/montants.ts';
 import { libellePeriode } from '../../../moteur/dates.ts';
 import { compter } from '../../../moteur/texte.ts';
@@ -33,8 +33,9 @@ const ecart = computed(() => (enChoix.value ? enChoix.value.montant - (etat.valu
 function propositionDe(l: LigneReleve): { origine: string; texte: string; detail: string; ok: boolean; reglement: { transactions: number[]; compte: string } | null } | null {
   const g = vue.value!.groupes.find((x) => x.ligne === l.no);
   if (g) return { origine: 'Le code propose', ok: true, texte: `Dépôt groupé : les transactions ${g.transactions.join(' et ')} totalisent exactement ce montant.`, detail: 'Les montants concordent', reglement: { transactions: g.transactions, compte: '' } };
-  const p: PropositionReglement | undefined = reponse.value?.donnees.propositions.find((x) => x.ligne === l.no);
-  if (!p || !vue.value!.pourIA!.lignes.some((x) => x.no === l.no)) return null;
+  const brute: PropositionReglement | undefined = reponse.value?.donnees.propositions.find((x) => x.ligne === l.no);
+  if (!brute || !vue.value!.pourIA!.lignes.some((x) => x.no === l.no)) return null;
+  const p = completerReglement(vue.value!.pourIA!, brute);
   const v = verifierReglement(vue.value!.pourIA!, p);
   const cible = [p.transactions.length ? `transaction ${p.transactions.join(', ')}` : '', p.compte ?? ''].filter(Boolean).join(', compte ');
   return { origine: reponse.value!.mode === 'secours' ? 'Une règle propose' : "L'IA propose", ok: v.ok, texte: `${p.explication}${cible ? ` (${cible})` : ''}`, detail: v.detail, reglement: v.ok && p.action !== 'examiner' ? { transactions: p.transactions, compte: p.compte ?? '' } : null };

@@ -47,7 +47,7 @@ Ensuite, chaque envoi sur `main` met le relais à jour. Au banc d'essai, Gemma 4
 LOGIK_RELAIS=https://logik-ia.exemple.workers.dev npm run evaluer
 ```
 
-Au testeur IA, le même modèle rend le bon constat dans SCORE_ESSAIS essais, défauts cachés compris. Pour refaire la mesure :
+Au testeur IA, le même modèle rend le bon constat dans 16 essais sur 17, et trouve les 4 défauts cachés. Pour refaire la mesure :
 
 ```bash
 LOGIK_RELAIS=https://logik-ia.exemple.workers.dev node --import tsx scripts/evaluer-13.ts conciliation essais

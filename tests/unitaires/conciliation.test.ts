@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codeErreur, monter } from './aides.ts';
-import { rapprocherLocalement, verifierReglement } from '../../moteur/ia/banque.ts';
+import { completerReglement, rapprocherLocalement, verifierReglement } from '../../moteur/ia/banque.ts';
 
 const demarrer = () => {
   const m = monter();
@@ -92,6 +92,9 @@ describe('conciliation bancaire', () => {
     expect(verifierReglement(e, { ...p, action: 'apparier' })).toMatchObject({ ok: false, ecart: -3_600 });
     expect(verifierReglement(e, { ...p, action: 'ecart', compte: '519000' }).ok).toBe(true);
     expect(verifierReglement(e, { ...p, action: 'ecart', compte: '111100' }).ok).toBe(false);
+    expect(completerReglement(e, { ...p, action: 'ecart' }).compte).toBe('519000');
+    // Aucun compte permis de l'autre côté : le code ne devine pas.
+    expect(completerReglement(e, { ...p, action: 'ecart', transactions: [999_999] }).compte).toBeNull();
     expect(verifierReglement(e, { ...p, action: 'apparier', transactions: [999_999] }).ok).toBe(false);
   });
 });

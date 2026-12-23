@@ -21,6 +21,13 @@ export function entreeConciliation(d: DonneesCompagnie, r: Releve): EntreeConcil
   };
 }
 
+/** L'IA oublie parfois le compte d'un écart. S'il n'y en a qu'un de possible, celui de la transaction choisie, le code le remplit. */
+export function completerReglement(e: EntreeConciliation, p: PropositionReglement): PropositionReglement {
+  if (p.action !== 'ecart' || p.compte !== null) return p;
+  const possibles = [...new Set(p.transactions.flatMap((no) => e.circulation.find((t) => t.no === no)?.contreparties ?? []))].filter((c) => e.comptes.some((x) => x.code === c));
+  return possibles.length === 1 ? { ...p, compte: possibles[0]! } : p;
+}
+
 /** Contrôle arithmétique d'une proposition : l'explication ne compte pas, seuls les montants tranchent. */
 export function verifierReglement(e: EntreeConciliation, p: PropositionReglement): { ok: boolean; ecart: number; detail: string } {
   const ligne = e.lignes.find((l) => l.no === p.ligne)!;

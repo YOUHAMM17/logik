@@ -1,6 +1,6 @@
 import { essaiParRelais, type Poster, type ReponseRelais } from '../moteur/ia/relais.ts';
 import { FICHES_ESSAYABLES, verdictAttendu } from '../moteur/ia/testeur.ts';
-import { verifierReglement, type Rapprochement } from '../moteur/ia/banque.ts';
+import { completerReglement, verifierReglement, type Rapprochement } from '../moteur/ia/banque.ts';
 import { DEFAUTS } from '../moteur/ia/testeur.ts';
 import type { Defaut } from '../moteur/types.ts';
 import { monter } from '../tests/unitaires/aides.ts';
@@ -24,7 +24,7 @@ if (quoi.includes('conciliation')) {
   m.appeler('conciliation.importer', { csv: m.appeler('conciliation.lire', {}).exemple! });
   const e = m.appeler('conciliation.lire', {}).pourIA!;
   const r = await poster<ReponseRelais<Rapprochement>>('conciliation', e);
-  for (const p of r.donnees.propositions) console.log(e.lignes.find((l) => l.no === p.ligne)!.description, '->', p.action, p.transactions, p.compte, verifierReglement(e, p).ok ? 'cohérent' : 'INCOHÉRENT', '|', p.explication);
+  for (const p of r.donnees.propositions.map((x) => completerReglement(e, x))) console.log(e.lignes.find((l) => l.no === p.ligne)!.description, '->', p.action, p.transactions, p.compte, verifierReglement(e, p).ok ? 'cohérent' : 'INCOHÉRENT', '|', p.explication);
   console.log(`${(r.appel.dureeMs / 1000).toFixed(1)} s, ${r.appel.jetonsEntree + r.appel.jetonsSortie} jetons`);
 }
 
