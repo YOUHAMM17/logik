@@ -60,3 +60,36 @@ test('Une fiche sans test préparé peut être rédigée en direct', async ({ lo
   // Le modèle reçoit les vraies aides du projet, pas un résumé.
   expect(recu).toContain('enregistrerAvecAvertissement');
 });
+
+test('Le testeur IA trouve un défaut caché, preuves à l\'appui', async ({ logik }) => {
+  const gestes = [
+    { id: 'a1', nom: 'saisir_facture_fournisseur', parametres: { fournisseur: 'BURE01', noFacture: 'ESS-1', montantAvantTaxes: 1_000, totalSaisi: 1_149.75 } },
+    { id: 'a2', nom: 'conclure', parametres: { verdict: 'échoué', attendu: 'TVQ de 99,75', obtenu: 'Logik calcule 1 145,00.' } },
+  ];
+  const envois: string[] = [];
+  await brancher(logik.page, (_u, corps) => { envois.push(JSON.stringify(corps)); return { corps: { texte: '', appels: [gestes[(corps.echanges ?? []).length / 2]], appel } }; });
+  await logik.ouvrirEcran('Logik IA', 'Testeur IA');
+  await logik.page.getByLabel('Défaut caché').selectOption('taxe');
+  await logik.page.getByRole('button', { name: "Lancer l'essai" }).click();
+  await expect(logik.page.getByRole('status')).toContainText("L'IA a trouvé le défaut");
+  await expect(logik.page.locator('.gestes li')).toContainText('(9024)');
+  // Le modèle ne reçoit que la fiche : ni le nom du défaut, ni un indice.
+  expect(envois.join()).not.toMatch(/taxe"|9,5 %/);
+  // Un essai sur une copie faussée ne se note pas dans la campagne.
+  await expect(logik.page.getByRole('button', { name: /noter ce constat/ })).toHaveCount(0);
+});
+
+test('Une photo devient un texte à relire, puis suit le chemin habituel', async ({ logik }) => {
+  let image = '';
+  await brancher(logik.page, (usage, corps) => {
+    if (usage !== 'transcription') return { statut: 429, corps: { message: 'Arrêt.' } };
+    image = (corps as { image: string }).image;
+    return { corps: { donnees: { texte: 'PLOMBERIE RIVE-CLAIRE INC.\nTOTAL À PAYER 438,51 $' }, appel } };
+  });
+  await logik.ouvrirEcran('Logik IA', 'Saisie assistée de facture');
+  await logik.page.getByRole('button', { name: "Essayer avec une photo d'exemple" }).click();
+  await expect(logik.page.getByLabel('Texte de la facture')).toHaveValue(/438,51/);
+  await expect(logik.page.getByAltText('Facture photographiée')).toBeVisible();
+  expect(image).toMatch(/^data:image\/jpeg;base64,/);
+  expect(image.length).toBeLessThan(700_000);
+});

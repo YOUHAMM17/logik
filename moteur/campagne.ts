@@ -165,7 +165,7 @@ export function redigerBilan(c: Campagne): BilanCampagne {
   };
 }
 
-/** Deux campagnes passées et une en cours, pour montrer la progression de l'automatisation. */
+/** Trois campagnes passées et une en cours, pour montrer la progression de l'automatisation. */
 export function semerCampagnes(aujourdhui: string, utilisateurs: Utilisateur[]): Campagne[] {
   /** Un essai ne se confie qu'à une personne qui a accès à l'écran. */
   const testeur = (f: FicheEssai, i: number): string => { const permis = utilisateurs.filter((u) => !u.restrictions.includes(f.pgm)); return permis[i % permis.length]!.code; };
@@ -177,10 +177,10 @@ export function semerCampagnes(aujourdhui: string, utilisateurs: Utilisateur[]):
       return [f.id, { statut: 'réussi', mode: machine ? 'auto' : 'manuel', par: machine ? 'Centre QA' : testeur(f, i), date: jour(fin + (i % 5)), note: '' }];
     })),
   });
-  const actuelle = nouvelle('1.2', jour(4));
+  const actuelle = nouvelle('1.3', jour(4));
   FICHES.forEach((f, i) => { if (f.tests.length === 0) actuelle.attributions[f.id] = testeur(f, i); });
   for (const [fiche, n] of [['CAP-06', 3], ['CAR-03', 3], ['GL-05', 2], ['PAI-03', 1]] as const) {
     actuelle.resultats[fiche] = { statut: 'réussi', mode: 'manuel', par: actuelle.attributions[fiche]!, date: jour(n), note: '' };
   }
-  return [actuelle, passee('1.1', 52, 38, 5), passee('1.0', 110, 92, 0)];
+  return [actuelle, passee('1.2', 52, 38, 9), passee('1.1', 110, 92, 5), passee('1.0', 168, 150, 0)];
 }

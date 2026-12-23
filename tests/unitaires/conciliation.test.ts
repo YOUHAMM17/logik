@@ -27,11 +27,11 @@ describe('conciliation bancaire', () => {
     const v = lire();
     m.appeler('conciliation.regler', { ...v.groupes[0]!, compte: null });
     const { propositions } = rapprocherLocalement(v.pourIA!);
-    const [prelevement, interets, frais] = propositions;
-    expect(prelevement).toMatchObject({ action: 'examiner' });
+    const [achat, interets, frais] = propositions;
+    expect(achat).toMatchObject({ action: 'examiner' });
     expect(interets).toMatchObject({ action: 'ecart', compte: '519000' });
     expect(frais).toMatchObject({ action: 'ecriture', compte: '616000' });
-    for (const p of [interets!, frais!, { ...prelevement!, compte: '614000' }]) m.appeler('conciliation.regler', p);
+    for (const p of [interets!, frais!, { ...achat!, compte: '612000' }]) m.appeler('conciliation.regler', p);
     const fin = lire();
     expect(fin.etat).toMatchObject({ ecart: 0, restantes: 0 });
     expect(fin.etat!.circulation).toHaveLength(1);

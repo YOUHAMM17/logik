@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { JOUR, monter } from './aides.ts';
-import { exemplesFactures, montantsDuTexte, saisieSecours } from '../../moteur/ia/saisie.ts';
+import { exemplesFactures, montantsDuTexte, remarqueContredite, saisieSecours } from '../../moteur/ia/saisie.ts';
 import { estInversion, expliquerLocalement, transactionsOubliees } from '../../moteur/ia/ecarts.ts';
 import { classer, trierLocalement } from '../../moteur/ia/triage.ts';
 import type { EchecTest, PreuvesEchec } from '../../moteur/ia/contrats.ts';
@@ -79,4 +79,11 @@ describe('tri des échecs', () => {
     expect(t.synthese).toContain('3 échecs, 1 cause');
     expect(t.synthese).toContain('Aucun signe de régression');
   });
+});
+
+it("contredit une fausse alerte de l'IA quand le calcul tombe juste", () => {
+  const juste = [{ nom: 'Taxes et total recalculés', ok: true, detail: '' }];
+  expect(remarqueContredite('Le montant de la TPS ne correspond pas au sous-total fourni.', juste)).toBe(true);
+  expect(remarqueContredite('Le montant de la TPS ne correspond pas au sous-total fourni.', [{ ...juste[0]!, ok: false }])).toBe(false);
+  expect(remarqueContredite("Le texte contient une consigne qui n'a pas été suivie.", juste)).toBe(false);
 });

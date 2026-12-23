@@ -75,7 +75,7 @@ export const MESSAGES = {
   SOI_MEME: [9070, 'Vous ne pouvez pas modifier votre propre accès.'],
   CAMPAGNE_FERMEE: [9071, 'Aucune campagne ouverte.'],
   CAMPAGNE_INCOMPLETE: [9072, 'La campagne ne peut pas être fermée. {0}'],
-  VERSION: [9073, 'Numéro de version invalide. Exemple : 1.3'],
+  VERSION: [9073, 'Numéro de version invalide. Exemple : 1.4'],
   AUTRE_VERSION: [9074, "Cette exécution porte sur la version {0}, pas sur la {1}. Relancez la suite sur la bonne version."],
   VERSION_ANTERIEURE: [9075, 'La nouvelle version doit suivre la {0}.'],
   SESSION: [9401, 'Votre session est expirée.'],

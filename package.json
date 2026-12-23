@@ -1,6 +1,6 @@
 {
   "name": "logik",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Logik : prototype de logiciel comptable avec assistance IA et centre QA. Données entièrement fictives.",
   "type": "module",

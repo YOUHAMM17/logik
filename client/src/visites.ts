@@ -25,12 +25,13 @@ export const VISITES: Visite[] = [
     ],
   },
   {
-    cle: 'comptabilite', metier: 'Comptabilité', promesse: "Suivre une facture de sa lecture jusqu'à la fermeture du mois.", minutes: 4,
+    cle: 'comptabilite', metier: 'Comptabilité', promesse: "Suivre une facture de sa lecture jusqu'à la fermeture du mois.", minutes: 5,
     etapes: [
-      { route: '/page/saisieIA', cible: '.document .choix', titre: "Lire une facture", texte: "Choisissez un exemple, puis « Analyser la facture ». L'IA propose une saisie ; les règles comptables la contrôlent avant vous." },
+      { route: '/page/saisieIA', cible: '.document .choix', titre: "Lire une facture", texte: "Choisissez un exemple ou une photo, puis « Analyser la facture ». L'IA propose une saisie ; les règles comptables la contrôlent avant vous." },
       { route: '/page/questions', cible: '.suggestions', titre: 'Chercher les doublons', texte: "« Y a-t-il des factures fournisseurs en double ? » en trouve un, dont le numéro ne diffère que d'une lettre." },
       { route: '/page/approbations', cible: '.defilement', titre: 'Faire approuver', texte: "Sélectionnez une facture, puis approuvez-la ou refusez-la avec un motif. Un refus s'annule par écriture inverse : rien ne s'efface." },
       { route: '/page/traitementPaie', cible: '.defilement', titre: 'Préparer la paie', texte: "Ajustez les heures, calculez, puis inscrivez. Les taux sont fictifs, mais l'écriture au grand livre est complète." },
+      { route: '/page/conciliation', cible: '.document .choix', titre: 'Concilier la banque', texte: "Chargez le relevé d'exemple et importez-le. Le code apparie presque tout ; l'IA explique le reste. L'écart doit tomber à zéro." },
       { route: '/page/finPeriode', cible: '.controles', titre: 'Fermer le mois', texte: "Huit contrôles. Ceux en rouge bloquent la fermeture et mènent à l'écran à corriger." },
     ],
   },
@@ -45,11 +46,12 @@ export const VISITES: Visite[] = [
     ],
   },
   {
-    cle: 'qa', metier: 'Assurance qualité', promesse: "Un tour de roue où les machines répètent et où les personnes jugent.", minutes: 5,
+    cle: 'qa', metier: 'Assurance qualité', promesse: "Un tour de roue où les machines répètent et où les personnes jugent.", minutes: 6,
     etapes: [
       { route: '/page/campagne', cible: '.importer', titre: 'Le tour de roue', texte: "Choisissez l'exécution sans panne, puis « Verser les résultats ». Les fiches automatisées se cochent, sans toucher aux constats des testeurs." },
       { route: '/page/centreQA', cible: '.executions', titre: 'Plusieurs échecs, une cause', texte: "Ouvrez « Session expirée ». Toute la suite échoue, et pourtant l'application va bien. Le tri le dit, preuves à l'appui." },
       { route: '/page/generateur', cible: '.document .deux', titre: "D'une fiche à un test", texte: "La fiche manuelle devient un test Playwright. Cinq contrôles, puis votre relecture, avant toute exécution." },
+      { route: '/page/testeur', cible: '.document form', titre: 'Un testeur qui ne se lasse pas', texte: "Cachez un défaut et lancez l'essai. L'IA exécute la fiche sur une copie isolée, sans savoir qu'un défaut existe. Le code dit ensuite si elle a vu juste." },
       { route: '/page/comparaison', titre: 'Acceptation contre Test', texte: "Lancez la comparaison. Un compte affiche le même total des deux côtés, alors que deux de ses transactions sont fausses." },
       { route: '/page/campagne', cible: '.avis-version', titre: 'La décision', texte: "Aucun échec et toutes les fiches P1 réussies : sinon, la campagne ne se ferme pas." },
     ],

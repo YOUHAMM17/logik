@@ -1,6 +1,21 @@
 # Scénarios de démonstration
 
-Deux publics, deux scénarios. Pour l'équipe QA : le premier. Pour toute la compagnie : le second.
+Deux publics, deux scénarios. Pour l'équipe QA : le premier. Pour toute la compagnie : le second. Et un troisième, court, qui marche sur n'importe quel poste avec le seul site web.
+
+# Sur le site web, l'IA en direct (5 minutes)
+
+Rien à installer : https://youhamm17.github.io/logik/. L'essayer une fois le matin même ; si le quota du jour est épuisé, l'écran le dit.
+
+**1. Le défaut caché (2 min), le moment fort.** Logik IA, Testeur IA. Demander à quelqu'un dans la salle de choisir le défaut, sur la fiche qui le touche : CAP-03 pour la TVQ, CAP-04 pour le total, CAP-05 pour l'approbation, GL-06 pour la période. Lancer.
+> « L'IA ne sait pas qu'il y a un défaut. Le code le sait. Regardez le journal : c'est ce que Logik a vraiment répondu. »
+
+**2. La photo (1 min).** Saisie assistée, « Essayer avec une photo d'exemple », puis Analyser. Sur un téléphone, photographier une facture inventée et imprimée.
+> « L'IA lit. Le code refait les taxes. Je décide. »
+
+**3. La banque (2 min).** Grand Livre, Conciliation bancaire : charger, importer, demander à l'IA. Régler les quatre lignes, conclure.
+> « Le code a trouvé dix lignes sur quatorze, sans IA. L'IA n'a vu que le reste. »
+
+À ne pas faire : y mettre une vraie facture ou un vrai relevé. Le site est public.
 
 # Équipe QA (10 minutes)
 
@@ -75,6 +90,8 @@ Un seul fil : un problème de client traverse la compagnie.
 
 **Le tri marche-t-il sur une vraie application ?** Les règles s'appuient sur ce que Logik affiche. Ailleurs, il faudrait les adapter, mais la méthode reste la même : recueillir l'état de la page au moment de l'échec, avant d'accuser le sélecteur.
 
-**Combien ça coûte ?** Le journal des appels IA affiche le coût estimé de chaque appel.
+**Le testeur IA remplace-t-il les testeurs ?** Non. Il répète des fiches dont le résultat est écrit d'avance, et il se trompe parfois : c'est pourquoi le journal reste visible et que quelqu'un relit. Il ne voit pas l'écran, seulement les règles.
+
+**Combien ça coûte ?** Sur le site, rien : le plan gratuit refuse les appels au-delà du quota du jour. Ailleurs, le journal des appels IA affiche le coût estimé de chaque appel.
 
 **As-tu tout écrit toi-même ?** Non, et c'est le sujet. Voir la page « Comment Logik a été construit ».

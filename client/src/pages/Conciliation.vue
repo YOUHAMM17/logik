@@ -100,9 +100,9 @@ onMounted(() => { document.title = 'Conciliation bancaire | Logik'; charger().ca
         <ProvenanceIA v-if="reponse" :reponse="reponse" />
         <article v-for="l in restantes" :key="l.no" class="a-regler" :class="{ choisie: choix?.ligne === l.no }" :aria-label="`Ligne ${l.no}`">
           <header><span>{{ l.date }}</span><b>{{ l.description }}</b><b class="montant">{{ formater(l.montant) }}</b></header>
-          <p v-for="p in [propositionDe(l)].filter((x) => x !== null)" :key="p.origine" class="proposition"><b>{{ p.origine }} :</b> {{ p.texte }} <i :class="p.ok ? 'succes' : 'erreur'">{{ p.detail }}.</i>
-            <button v-if="p.reglement && choix?.ligne !== l.no" class="bouton" @click="choix = { ligne: l.no, ...p.reglement }">Reprendre cette proposition</button></p>
-          <button v-if="choix?.ligne !== l.no" class="bouton" @click="choix = { ligne: l.no, transactions: [], compte: '' }">Régler à la main</button>
+          <p v-for="p in [propositionDe(l)].filter((x) => x !== null)" :key="p.origine" class="proposition"><b>{{ p.origine }} :</b> {{ p.texte }} <i :class="p.ok ? 'succes' : 'erreur'">{{ p.detail }}.</i></p>
+          <p v-if="choix?.ligne !== l.no" class="commande"><button v-for="r in [propositionDe(l)?.reglement].filter((x) => x)" :key="l.no" class="bouton" @click="choix = { ligne: l.no, ...r! }">Reprendre cette proposition</button>
+            <button class="bouton" @click="choix = { ligne: l.no, transactions: [], compte: '' }">Régler à la main</button></p>
           <form v-else @submit.prevent="regler">
             <fieldset><legend>Transactions en circulation</legend>
               <label v-for="m in etat.circulation.filter((x) => Math.sign(x.montant) === Math.sign(l.montant))" :key="m.no" class="case"><input v-model="choix!.transactions" type="checkbox" :value="m.no" /> {{ m.no }}, {{ m.date }}, {{ m.description }} : <b>{{ formater(m.montant) }}</b></label>

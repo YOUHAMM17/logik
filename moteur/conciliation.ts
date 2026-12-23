@@ -172,7 +172,7 @@ const csv = (cents: number) => (cents ? formater(cents) : '');
 
 /**
  * Relevé fictif d'un mois, bâti à partir du grand livre puis semé des écarts qu'une vraie banque produit :
- * délais, dépôt groupé, paiement pas encore passé, frais, prélèvement inconnu et chiffres inversés.
+ * délais, dépôt groupé, paiement pas encore passé, frais, achat inconnu et chiffres inversés.
  */
 export function releveExemple(d: DonneesCompagnie, periode: string): string {
   const debut = `${periode}-01`;
@@ -194,7 +194,7 @@ export function releveExemple(d: DonneesCompagnie, periode: string): string {
     ]);
   }
   if (depots.length === 2) lignes.push([depots.map((m) => m.date).sort()[1]!, 'DEPOT AU COMPTOIR', depots[0]!.montant + depots[1]!.montant]);
-  lignes.push([`${periode}-21`, 'PREL TELECOM LAURIER CELL', -8_622], [fin, 'FRAIS FORFAIT ENTREPRISE', -1_850]);
+  lignes.push([`${periode}-21`, 'ACHAT DEBIT PAPETERIE COIN', -8_622], [fin, 'FRAIS FORFAIT ENTREPRISE', -1_850]);
   lignes.sort((a, b) => a[0].localeCompare(b[0]));
   let solde = soldeDebut;
   return ['Date;Description;Retrait;Dépôt;Solde', `${debut};SOLDE REPORTE;;;${formater(solde)}`,

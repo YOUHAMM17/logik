@@ -19,7 +19,7 @@ import { elementsDe, MODULES } from './menus.ts';
 import { entreeConciliation } from './ia/banque.ts';
 import { entreeFacture, verifierSaisie, type PropositionFacture } from './ia/saisie.ts';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 const DUREE_SESSION = 12 * 60 * 60 * 1000;
 const DUREE_SESSION_EN_PANNE = 1_500;
 

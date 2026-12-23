@@ -50,9 +50,10 @@ Le contenu d'une facture est traité comme une donnée. Même si l'IA obéissait
 
 ### Relais de l'édition web
 
-`relais/` est un Worker Cloudflare qui appelle un modèle ouvert. Trois choix le protègent :
+`relais/` est un Worker Cloudflare qui appelle un modèle ouvert. Quatre choix le protègent :
 
 - **Il n'est pas une porte ouverte vers un modèle.** Le site envoie une facture ou un billet, jamais une consigne ; les consignes sont dans le relais.
+- **Il voit une photo le temps de la transcrire.** La page la réduit et la redessine avant l'envoi, ce qui efface ses métadonnées. Le texte obtenu passe ensuite par les mêmes contrôles qu'une facture tapée.
 - **Il ne voit pas la base.** Pour une question, le modèle demande une lecture et c'est la page qui l'exécute, avec les droits de la personne.
 - **Il ne peut rien coûter.** Le plan gratuit refuse les appels au-delà de l'allocation du jour, et chaque visiteur a une limite par minute.
 
@@ -63,6 +64,27 @@ Le contenu d'une facture est traité comme une donnée. Même si l'IA obéissait
 `serveur/qa.ts` lance Playwright dans un processus séparé. `playwright.config.ts` démarre alors une copie de Logik sur un port libre, avec une base neuve, une date figée au 15 décembre 2026 et la panne choisie. La démonstration en cours n'est jamais touchée.
 
 En cas d'échec, `tests/e2e/aides/preuves.ts` recueille l'adresse, l'avertissement affiché, les réponses HTTP, les boutons visibles et les écrans refusés. Ces preuves alimentent `moteur/ia/triage.ts`.
+
+### Testeur IA
+
+`moteur/ia/testeur.ts` crée une copie de Logik en mémoire et donne au modèle une vingtaine d'outils, un par geste. Quatre principes :
+
+- **C'est le vrai moteur.** Un refus vient des mêmes règles que chez l'utilisateur, avec le même numéro de message.
+- **Le défaut caché ne quitte pas la page.** Le relais reçoit le numéro de la fiche, rien d'autre ; un test le vérifie.
+- **Le journal est tenu par le code.** Le constat de l'IA se compare aux réponses réelles, geste par geste.
+- **Le code connaît le corrigé.** Il annonce un défaut trouvé, un défaut manqué ou une fausse alerte. Sans défaut caché, la personne relit, puis note le constat à son nom.
+
+L'essai porte sur les règles, pas sur l'écran : un bouton mal placé ne sera pas vu. Playwright reste nécessaire.
+
+## Conciliation bancaire
+
+`moteur/conciliation.ts` prouve l'égalité « solde du relevé + mouvements en circulation = solde du grand livre ». Trois niveaux :
+
+1. **Certain** : même montant, dates voisines, un seul candidat. Le code apparie seul.
+2. **Calculable** : deux ou trois encaissements totalisent exactement un dépôt. Le code propose.
+3. **Ambigu** : l'IA propose, `verifierReglement()` refait l'addition, la personne décide.
+
+Le relevé est relu ligne par ligne : un fichier tronqué ou modifié est refusé. Toute différence passe par `ecrire()`, dans un compte de revenu ou de dépense.
 
 ## Tour de roue
 

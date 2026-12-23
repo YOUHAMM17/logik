@@ -111,7 +111,7 @@ describe("piste d'audit", () => {
 
 describe('tour de roue', () => {
   const rapport = (statut: 'réussi' | 'échoué' | 'ignoré', categorie = 'SESSION'): RapportVersable => ({
-    version: '1.2.0', date: '2026-12-14T10:00:00Z',
+    version: '1.3.0', date: '2026-12-14T10:00:00Z',
     tests: FICHES.flatMap((f) => f.tests).map((titre) => ({ titre, fichier: '', statut, dureeMs: 1 })),
     regles: { synthese: '', verdicts: FICHES.flatMap((f) => f.tests).map((test) => ({ test, categorie: categorie as 'SESSION', justification: 'j', action: '' })) },
   });
@@ -139,18 +139,18 @@ describe('tour de roue', () => {
   });
   it('ne se ferme que si toutes les P1 sont réussies', () => {
     const m = monter();
-    expect(codeErreur(() => m.appeler('campagne.cloturer', { version: '1.3' }))).toBe(9072);
+    expect(codeErreur(() => m.appeler('campagne.cloturer', { version: '1.4' }))).toBe(9072);
     m.appeler('campagne.importer', { rapport: rapport('réussi') });
     for (const f of FICHES) if (f.tests.length === 0) m.appeler('campagne.noter', { fiche: f.id, statut: 'réussi', note: '' });
     const c = m.etat().campagnes[0]!;
     expect(avis(c).verdict).toBe('prêt');
     expect(redigerBilan(c).faits[0]).toContain(`${FICHES.length} fiches réussies sur ${FICHES.length}`);
-    expect(m.appeler('campagne.cloturer', { version: '1.3' }).version).toBe('1.3');
+    expect(m.appeler('campagne.cloturer', { version: '1.4' }).version).toBe('1.4');
   });
   it('exige une note pour un échec et montre la progression entre campagnes', () => {
     const m = monter();
     expect(codeErreur(() => m.appeler('campagne.noter', { fiche: 'GL-05', statut: 'échoué', note: '' }))).toBe(9001);
-    expect(m.etat().campagnes.map((c) => statistiques(c).auto)).toEqual([0, 5, 0]);
+    expect(m.etat().campagnes.map((c) => statistiques(c).auto)).toEqual([0, 9, 5, 0]);
   });
 });
 
@@ -226,7 +226,7 @@ describe('défauts de la deuxième relecture', () => {
   const lecteur = (m: M): Lecteur => async (action, p) => m.appeler(action, p);
   const repondre = (m: M, cle: string) => QUESTIONS.find((q) => q.cle === cle)!.repondre(lecteur(m), JOUR);
   const titres = FICHES.flatMap((f) => f.tests);
-  const rapport = (tests: string[], echecs: Record<string, string> = {}, version = '1.2.0'): RapportVersable => ({
+  const rapport = (tests: string[], echecs: Record<string, string> = {}, version = '1.3.0'): RapportVersable => ({
     version, date: '2026-12-14T10:00:00Z', tests: tests.map((titre) => ({ titre, fichier: '', dureeMs: 1, statut: echecs[titre] ? 'échoué' as const : 'réussi' as const })),
     regles: { synthese: '', verdicts: Object.entries(echecs).map(([test, categorie]) => ({ test, categorie: categorie as 'SESSION', justification: '', action: '' })) },
   });
@@ -263,7 +263,7 @@ describe('défauts de la deuxième relecture', () => {
     const m = monter({ utilisateur: 'commis' });
     expect(codeErreur(() => m.appeler('campagne.importer', { rapport: rapport(titres) }))).toBe(9403);
     expect(codeErreur(() => m.appeler('campagne.noter', { fiche: 'GL-01', statut: 'sauté' as 'réussi', note: 'x' }))).not.toBeNull();
-    expect(codeErreur(() => m.appeler('campagne.cloturer', { version: '1.3' }))).toBe(9403);
+    expect(codeErreur(() => m.appeler('campagne.cloturer', { version: '1.4' }))).toBe(9403);
   });
   it('un essai est toujours confié à quelqu\'un qui a accès à l\'écran', () => {
     const { campagnes, utilisateurs } = monter().etat();

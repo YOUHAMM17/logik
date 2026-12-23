@@ -63,11 +63,14 @@ test('Chaque visite guidée affiche toutes ses étapes', async ({ logik }) => {
     await logik.ouvrirEcran('Logik IA', 'Visites guidées');
     await logik.page.getByRole('button', { name: `Commencer la visite ${metier}` }).click();
     const bulle = logik.page.getByLabel('Visite guidée', { exact: true });
-    for (let n = 1; n <= 5; n++) {
-      await expect(bulle).toContainText(`${n} / 5`);
+    await expect(bulle).toContainText('1 / ');
+    const total = Number(/1 \/ (\d)/.exec(await bulle.innerText())![1]);
+    expect(total).toBeGreaterThanOrEqual(5);
+    for (let n = 1; n <= total; n++) {
+      await expect(bulle).toContainText(`${n} / ${total}`);
       await expect(logik.page.getByRole('alertdialog')).toHaveCount(0);
       await expect(logik.page.locator('main').getByRole('heading').first()).toBeVisible();
-      await bulle.getByRole('button', { name: n === 5 ? 'Terminer' : 'Suivant' }).click();
+      await bulle.getByRole('button', { name: n === total ? 'Terminer' : 'Suivant' }).click();
     }
     await expect(bulle).toHaveCount(0);
   }

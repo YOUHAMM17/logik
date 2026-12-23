@@ -15,7 +15,9 @@ Sur l'accueil, « Suivez une visite guidée selon votre métier » : direction, 
 | Questions à Logik | Une question en français, une réponse avec les tableaux d'où elle sort, selon les droits de la personne |
 | Billets de soutien | L'IA propose une cause et une réponse ; un vrai défaut devient une fiche d'essai pour la QA |
 | Tour de roue | Les tests automatisés cochent les fiches répétitives ; l'avis de mise en production est calculé par une règle |
-| Saisie assistée de facture | L'IA lit la facture, le code contrôle, l'humain approuve |
+| Saisie assistée de facture | L'IA lit la facture, même en photo, le code contrôle, l'humain approuve |
+| Conciliation bancaire | Le code apparie le certain, l'IA propose pour le reste, la personne règle ; l'écart doit tomber à zéro |
+| Testeur IA | L'IA exécute une fiche d'essai sur une copie isolée ; on y cache un défaut et le code dit si elle l'a trouvé |
 | Comparaison d'environnements | Le code trouve l'écart jusqu'à la transaction, l'IA l'explique |
 | Centre QA | Playwright tourne sur une copie isolée où l'on injecte une panne ; le tri distingue session expirée, droits, test à adapter et vraie régression |
 | Générateur de tests | Une fiche d'essai manuelle devient un test Playwright, relu avant exécution |
@@ -43,6 +45,12 @@ Ensuite, chaque envoi sur `main` met le relais à jour. Au banc d'essai, Gemma 4
 
 ```bash
 LOGIK_RELAIS=https://logik-ia.exemple.workers.dev npm run evaluer
+```
+
+Au testeur IA, le même modèle rend le bon constat dans SCORE_ESSAIS essais, défauts cachés compris. Pour refaire la mesure :
+
+```bash
+LOGIK_RELAIS=https://logik-ia.exemple.workers.dev node --import tsx scripts/evaluer-13.ts conciliation essais
 ```
 
 ## Installer l'édition locale

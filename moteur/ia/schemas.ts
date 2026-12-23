@@ -16,7 +16,7 @@ export const schemaFacture = z.object({
   dateDue: z.string().nullable().describe('AAAA-MM-JJ, ou null si absente'),
   lignes: z.array(z.object({
     compte: z.string().describe('Code du plan comptable fourni'),
-    commentaire: z.string(),
+    commentaire: z.string().describe("Description de l'article ou du service, telle qu'imprimée"),
     taxable: z.boolean().describe('Vrai si la TPS et la TVQ s\'appliquent à cette ligne'),
     montant: z.number().describe('Montant avant taxes, en dollars'),
   })).describe('Articles et services seulement. La TPS, la TVQ, les sous-totaux et le total ne sont jamais des lignes'),

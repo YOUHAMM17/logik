@@ -26,7 +26,7 @@ const jugement = computed(() => {
   const attendu = verdictAttendu(resultat.value.fiche, resultat.value.defaut);
   const { verdict } = constat.value;
   const defaut = DEFAUTS.find((d) => d.cle === resultat.value!.defaut);
-  const cache = defaut ? `Défaut caché : ${defaut.titre.toLowerCase()}.${attendu === 'réussi' ? ' Cette fiche ne le touche pas.' : ''}` : "Aucun défaut n'était caché.";
+  const cache = defaut ? `Défaut caché : ${defaut.titre[0]!.toLowerCase()}${defaut.titre.slice(1)}.${attendu === 'réussi' ? ' Cette fiche ne le touche pas.' : ''}` : "Aucun défaut n'était caché.";
   if (verdict === attendu) return { ok: true, titre: attendu === 'échoué' ? "L'IA a trouvé le défaut" : "L'IA a raison : rien à signaler", cache };
   return { ok: false, titre: verdict === 'non concluant' ? "L'IA n'a pas conclu" : attendu === 'échoué' ? "L'IA est passée à côté du défaut" : 'Fausse alerte', cache };
 });
@@ -57,6 +57,7 @@ async function noter(): Promise<void> {
     message.value = 'Constat noté dans le tour de roue, à votre nom.';
   } catch (e) { await avertir(e); }
 }
+const nommer = (o: string) => o.replaceAll('_', ' ').replace('creer', 'créer').replace('detruire', 'détruire').replace('periode', 'période');
 const parametres = (p: unknown) => Object.entries(p as object).map(([k, v]) => `${k} : ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(', ');
 onMounted(() => { document.title = 'Testeur IA | Logik'; });
 </script>
@@ -90,7 +91,7 @@ onMounted(() => { document.title = 'Testeur IA | Logik'; });
     <template v-if="etapes.length">
       <h2>Journal des gestes</h2>
       <p class="aide">Écrit par le code, pas par l'IA : ce qu'elle a demandé, et ce que Logik a répondu.</p>
-      <ol class="gestes"><li v-for="(e, i) in etapes" :key="i" :class="{ refuse: !e.accepte }"><b>{{ e.outil.replaceAll('_', ' ') }}</b> <span>{{ parametres(e.parametres) }}</span><code>{{ e.reponse }}</code></li></ol>
+      <ol class="gestes"><li v-for="(e, i) in etapes" :key="i" :class="{ refuse: !e.accepte }"><b>{{ nommer(e.outil) }}</b> <span>{{ parametres(e.parametres) }}</span><code>{{ e.reponse }}</code></li></ol>
     </template>
   </section>
 </template>

@@ -15,8 +15,9 @@ Trois ajouts à diriger soi-même avec Claude Code, du plus simple au plus exige
 - **Où :** `moteur/ia/pannes.ts`, `serveur/app.ts`, `tests/e2e/aides/preuves.ts`, `moteur/ia/triage.ts`.
 - **Question à trancher :** quelle preuve distingue une application lente d'un bouton disparu ?
 
-## 3. Conciliation bancaire (avancé)
+## 3. Un défaut de plus pour le testeur IA (avancé)
 
-- **But :** comparer un relevé bancaire CSV aux transactions du compte 111100.
-- **Où :** nouveau module dans `moteur/`, nouvelle page.
-- **À appliquer :** le code apparie les montants exacts ; l'IA ne propose que pour les cas ambigus ; l'humain approuve.
+- **But :** cacher un cinquième défaut, par exemple un paiement qui ne solde pas la facture, et vérifier que l'IA le trouve.
+- **Où :** `moteur/types.ts` (`Defaut`), `moteur/cap.ts`, `DEFAUTS` dans `moteur/ia/testeur.ts`.
+- **À appliquer :** le défaut ne doit exister que dans la copie isolée, et rien dans la consigne ne doit le suggérer.
+- **Fini quand :** un test montre que la réponse de Logik change, et `scripts/evaluer-13.ts` donne le bon constat.

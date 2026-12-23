@@ -13,7 +13,7 @@ import { appeler } from '../api.ts';
 import { avertir } from '../boites.ts';
 import { ouvrirFenetre } from '../fenetres.ts';
 import { contexte } from '../session.ts';
-import { exemplesFactures, type PropositionFacture } from '../../../moteur/ia/saisie.ts';
+import { exemplesFactures, remarqueContredite, type PropositionFacture } from '../../../moteur/ia/saisie.ts';
 import { formater } from '../../../moteur/montants.ts';
 import type { ReponseIA } from '../../../moteur/ia/contrats.ts';
 import type { Reponse } from '../../../moteur/index.ts';
@@ -90,7 +90,7 @@ const argent = (v: number) => formater(Math.round(v * 100));
           <div class="defile"><table class="lignes"><thead><tr><th>Compte GL</th><th>Description</th><th class="montant">Montant</th></tr></thead>
             <tbody><tr v-for="(l, i) in reponse.donnees.lignes" :key="i"><td>{{ l.compte }}</td><td>{{ l.commentaire }}</td><td class="montant">{{ argent(l.montant) }}</td></tr></tbody>
             <tfoot><tr><td /><td>TPS</td><td class="montant">{{ argent(reponse.donnees.tps) }}</td></tr><tr><td /><td>TVQ</td><td class="montant">{{ argent(reponse.donnees.tvq) }}</td></tr><tr><td /><td><b>Total lu</b></td><td class="montant"><b>{{ argent(reponse.donnees.total) }}</b></td></tr></tfoot></table></div>
-          <p v-for="r in reponse.donnees.remarques" :key="r" class="remarque">{{ r }}</p>
+          <p v-for="r in reponse.donnees.remarques" :key="r" class="remarque">{{ r }}<b v-if="remarqueContredite(r, verification.controles)" class="succes"> Contredit par le calcul de Logik : les taxes et le total sont justes.</b></p>
           <h2>Contrôles du code</h2>
           <ListeControles :controles="verification.controles" />
           <button class="bouton principal" @click="ouvrirDansFacture">{{ verification.accepte ? 'Ouvrir dans la fiche facture' : 'Corriger dans la fiche facture' }}</button>

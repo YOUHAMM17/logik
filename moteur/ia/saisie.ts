@@ -67,7 +67,7 @@ export function verifierSaisie(portee: { d: DonneesCompagnie; ctx: Contexte }, t
   try {
     const { calcul } = preparerFacture(portee, brouillon);
     accepte = calcul.tps === cents(p.tps) && calcul.tvq === cents(p.tvq);
-    noter('Taxes et total recalculés', accepte, accepte
+    noter(TAXES_RECALCULEES, accepte, accepte
       ? `TPS ${formater(calcul.tps)}, TVQ ${formater(calcul.tvq)}, total ${formater(calcul.total)}`
       : `Taxes attendues : ${formater(calcul.tps)} et ${formater(calcul.tvq)}`);
   } catch (e) {
@@ -131,6 +131,13 @@ export function saisieSecours(texte: string, aujourdhui: string): PropositionFac
     },
   };
   return reponses[exemple.cle]!;
+}
+
+const TAXES_RECALCULEES = 'Taxes et total recalculés';
+/** Un modèle calcule mal : s'il voit une erreur de taxes ou de total là où le calcul tombe juste, on le dit. */
+export function remarqueContredite(remarque: string, controles: Controle[]): boolean {
+  return /\b(TPS|TVQ|taxes?|total|sous-total|somme)\b/i.test(remarque) && /ne (correspond|concorde)|incohéren|erron|erreur|écart|différen/i.test(remarque)
+    && controles.some((c) => c.nom === TAXES_RECALCULEES && c.ok);
 }
 
 export interface EntreeFacture { texte: string; aujourdhui: string; comptes: { code: string; nom: string; categorie: string }[]; fournisseurs: { code: string; nom: string; compteAchat: string }[] }

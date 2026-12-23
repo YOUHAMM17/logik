@@ -114,7 +114,7 @@ it('ne rejoue jamais une ancienne réponse à une question : les données ont pu
 it("le verdict d'un bilan vient du code, et une fiche inventée fait écarter la réponse", async () => {
   const c = monter().etat().campagnes[0]!;
   repondre = () => message({ faits: ['f'], risques: [], recommandation: 'Tout est beau.' });
-  expect(await ia.rediger(c)).toMatchObject({ mode: 'direct', donnees: { titre: 'Version 1.2 : en cours' } });
+  expect(await ia.rediger(c)).toMatchObject({ mode: 'direct', donnees: { titre: 'Version 1.3 : en cours' } });
   repondre = () => message({ faits: ['ZZZ-99 échoue'], risques: [], recommandation: 'r' });
   expect(await ia.rediger({ ...c, version: '9.9' })).toMatchObject({ mode: 'secours', raison: expect.stringContaining('ZZZ-99') });
 });
