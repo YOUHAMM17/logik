@@ -1,1 +1,0 @@
-import{At as e,bt as t,lt as n,mt as r,ut as i}from"./index-zoQnvPK6.js";import{i as a}from"./relais-CgBSnVct.js";var o={key:0,class:`aide`},s=r({__name:`AvisRelais`,setup(r){return(r,s)=>e(a)?(t(),i(`p`,o,`Sur ce site, un modèle ouvert hébergé par Cloudflare répond en direct. N'y mettez aucune vraie donnée : c'est une démonstration publique.`)):n(``,!0)}});export{s as t};

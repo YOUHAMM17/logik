@@ -1,2 +1,0 @@
-function e(e,t,n){let r=e=>{let t=String(e??``).replace(/\u00a0/g,` `),n=/^[=+@]|^-(?![\d ,]+$)/.test(t)?`'${t}`:t;return/[;"\n]/.test(n)?`"${n.replaceAll(`"`,`""`)}"`:n},i=`﻿${[t,...n].map(e=>e.map(r).join(`;`)).join(`\r
-`)}`,a=document.createElement(`a`);a.href=URL.createObjectURL(new Blob([i],{type:`text/csv;charset=utf-8`})),a.download=`${e.normalize(`NFD`).replace(/\p{M}/gu,``).replace(/[^a-zA-Z0-9]+/g,`_`)}.csv`,a.click(),setTimeout(()=>URL.revokeObjectURL(a.href),1e3)}export{e as t};

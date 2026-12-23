@@ -1,1 +1,0 @@
-var e=`logik.brouillon`,t={deposer(t){localStorage.setItem(e,JSON.stringify(t))},prendre(){let t=localStorage.getItem(e);return localStorage.removeItem(e),t?JSON.parse(t):null}};export{t};
