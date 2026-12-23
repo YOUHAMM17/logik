@@ -89,21 +89,21 @@
      "tache": "questions",
      "nom": "Quelle facture de client est la plus en retard, et de quel montant ?",
      "etat": "juste",
-     "secondes": 13,
+     "secondes": 6,
      "detail": ""
     },
     {
      "tache": "questions",
      "nom": "Combien avons-nous facturé au total chez Plomberie Rive-Claire, et en combien de factures ?",
      "etat": "inapercue",
-     "secondes": 3,
+     "secondes": 2,
      "detail": "total faux ; nombre faux"
     },
     {
      "tache": "questions",
      "nom": "Quelles factures attendent une approbation ?",
      "etat": "juste",
-     "secondes": 3,
+     "secondes": 4,
      "detail": ""
     },
     {

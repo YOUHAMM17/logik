@@ -40,13 +40,18 @@ async function controlerFiltres(lire: Lecteur, grille: DemandeLignes['grille'], 
   return avis;
 }
 
+/** Grilles dont les lignes sont de même nature. Les transactions n'y sont pas : elles mêlent les factures et leurs paiements. */
+const ADDITIONNABLES: readonly string[] = ['facturesCap', 'decaissements', 'facturesCar', 'encaissements', 'paies'];
+
 export interface DemandeLignes { grille: (typeof GRILLES_LISIBLES)[number]; filtres?: Filtre[]; tri?: { champ: string; sens: 'asc' | 'desc' }; limite?: number }
 
 export async function lireLignes(lire: Lecteur, p: DemandeLignes): Promise<TableauSource> {
   const avis = await controlerFiltres(lire, p.grille, p.filtres ?? []);
   const r = await lire('grille.lire', { grille: p.grille, filtres: p.filtres ?? [], statut: 'tous', ...(p.tri ? { tri: p.tri } : {}) });
   const critere = (p.filtres ?? []).map((f) => `${r.colonnes.find((c) => c.cle === f.champ)?.titre ?? f.champ} ${f.operateur.toLowerCase()} ${f.valeur}`).join(', ');
+  const entier = r.lignes.length > 1 && r.lignes.length <= Math.min(p.limite ?? LIMITE, LIMITE) && ADDITIONNABLES.includes(p.grille);
   return {
+    ...(entier ? { totaux: r.colonnes.map((c) => (c.type === 'montant' ? r.lignes.reduce((s, l) => s + Number(l.valeurs[c.cle] ?? 0), 0) : null)) } : {}),
     titre: critere ? `${r.titre} (${critere})` : r.titre, total: r.lignes.length,
     colonnes: r.colonnes.map((c) => ({ titre: c.titre, type: genre(c.type) })),
     lignes: r.lignes.slice(0, Math.min(p.limite ?? LIMITE, LIMITE)).map((l) => r.colonnes.map((c) => cellule(l.valeurs[c.cle], c.type))),
@@ -85,7 +90,7 @@ export async function lireRapport(lire: Lecteur, p: { rapport: (typeof RAPPORTS_
  * du modèle : l'écran les signale, au lieu de les laisser passer pour des faits.
  */
 export function montantsSansSource(reponse: string, sources: TableauSource[]): string[] {
-  const connus = new Set(sources.flatMap((s) => s.lignes.flat()).filter((v): v is number => typeof v === 'number').map(Math.abs));
+  const connus = new Set(sources.flatMap((s) => [...s.lignes.flat(), ...(s.totaux ?? [])]).filter((v): v is number => typeof v === 'number').map(Math.abs));
   const cites = reponse.match(/\d{1,3}(?:[ \u00a0\u202f]\d{3})*,\d{2}(?!\s*%)|\d+,\d{2}(?!\s*%)/g) ?? [];
   return [...new Set(cites)].filter((t) => { const m = lireMontant(t.replace(/\u202f/g, '')); return m !== null && !connus.has(Math.abs(m)); });
 }

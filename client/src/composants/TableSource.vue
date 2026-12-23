@@ -13,6 +13,7 @@ const rendre = (v: string | number | null, i: number) => (v === null ? '' : type
     <div class="defile"><table class="lignes">
       <thead><tr><th v-for="c in source.colonnes" :key="c.titre" :class="{ montant: c.type !== 'texte' }">{{ c.titre }}</th></tr></thead>
       <tbody><tr v-for="(l, i) in source.lignes" :key="i"><td v-for="(v, j) in l" :key="j" :class="{ montant: source.colonnes[j]!.type !== 'texte' }">{{ rendre(v, j) }}</td></tr></tbody>
+      <tfoot v-if="source.totaux"><tr><td v-for="(t, j) in source.totaux" :key="j" :class="{ montant: source.colonnes[j]!.type !== 'texte' }"><b>{{ j === 0 ? 'Total' : rendre(t, j) }}</b></td></tr></tfoot>
     </table></div>
   </details>
 </template>

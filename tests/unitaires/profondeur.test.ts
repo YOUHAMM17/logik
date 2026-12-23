@@ -182,6 +182,16 @@ describe('questions sur les données', () => {
     const s = await regrouper(lecteur(monter()), { grille: 'facturesCap', par: 'nom', mesure: 'total' });
     expect(montantsSansSource('Total de 123\u00a0456,78, soit 12,50 %.', [s])).toEqual(['123\u00a0456,78']);
   });
+  it('calcule lui-même les totaux, sauf quand les additionner tromperait', async () => {
+    const lire = lecteur(monter());
+    const s = await lireLignes(lire, { grille: 'facturesCap', filtres: [{ champ: 'statut', operateur: '=', valeur: 'À approuver' }] });
+    expect(s.totaux!.filter((t) => t !== null)).toContain(1_709_678);
+    expect(montantsSansSource('Pour un total de 17 096,78 $.', [s])).toEqual([]);
+    expect(montantsSansSource('Pour un total de 17 069,78 $.', [s])).toEqual(['17 069,78']);
+    // Une transaction figure avec son paiement ; un tableau coupé n'a pas de total juste.
+    expect((await lireLignes(lire, { grille: 'transactions', filtres: [{ champ: 'periode', operateur: '=', valeur: '2026-12' }] })).totaux).toBeUndefined();
+    expect((await lireLignes(lire, { grille: 'facturesCap', limite: 3 })).totaux).toBeUndefined();
+  });
   it("signale aussi une somme faite par le modèle : elle peut mêler des factures et leurs paiements", () => {
     const s = { titre: 'Transactions', total: 2, colonnes: [{ titre: 'Description', type: 'texte' as const }, { titre: 'Montant', type: 'montant' as const }], lignes: [['Facture', 703_647], ['Paiement', 703_647]] };
     expect(montantsSansSource('Le chauffage a coûté 14 072,94 $.', [s])).toEqual(['14 072,94']);
