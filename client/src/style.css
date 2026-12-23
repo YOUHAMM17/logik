@@ -409,3 +409,5 @@ label.bouton:focus-within { outline: 2px solid var(--fonce); outline-offset: 2px
 .gestes span { color: #444; }
 .gestes code { display: block; margin-top: 2px; padding: 4px 8px; border-left: 3px solid var(--moyen); background: #f7f8f7; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
 .gestes .refuse code { border-color: #e0a348; background: #fff9ee; }
+.photo { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: center; margin: 8px 0; }
+.photo img { width: 100%; border: 1px solid #b7bbb7; }

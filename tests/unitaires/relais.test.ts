@@ -131,3 +131,19 @@ it("le testeur IA agit dans la page, et le relais n'apprend jamais le défaut ca
   expect(vus).toHaveLength(2);
   expect(envois.join()).not.toContain('taxe"');
 });
+
+describe('la photo de facture', () => {
+  const image = 'data:image/jpeg;base64,AAAA';
+  it("transmet l'image au seul modèle qui voit, et rend un texte à relire", async () => {
+    const { envoyer, vus } = relais(() => dire('PLOMBERIE RIVE-CLAIRE INC.\nTotal 438,51 $'));
+    expect(await envoyer('/ia/transcription', { image })).toMatchObject({ statut: 200, corps: { donnees: { texte: expect.stringContaining('438,51') }, appel: { modele: PRINCIPAL } } });
+    expect(JSON.stringify(vus[0]!.entree.messages[1])).toContain(image);
+  });
+  it('refuse une image sans facture, une adresse au lieu d\'une image, et une image trop lourde', async () => {
+    expect((await relais(() => dire('AUCUNE FACTURE')).envoyer('/ia/transcription', { image })).statut).toBe(422);
+    const { envoyer, vus } = relais(() => dire('x'));
+    expect((await envoyer('/ia/transcription', { image: 'https://ailleurs.exemple/photo.jpg' })).statut).toBe(400);
+    expect((await envoyer('/ia/transcription', { image: image + 'A'.repeat(1_600_000) })).statut).toBe(413);
+    expect(vus).toHaveLength(0);
+  });
+});

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Demande, DemandeOutils } from '../moteur/ia/demandes.ts';
-import { demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeRapprochement, demandeTest, demandeTriage } from '../moteur/ia/demandes.ts';
+import { CONSIGNE_TRANSCRIPTION, demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeRapprochement, demandeTest, demandeTriage } from '../moteur/ia/demandes.ts';
 import { demandeEssai, FICHES_ESSAYABLES } from '../moteur/ia/testeur.ts';
 import { decrireChamps, extraireJson, type Champ } from '../moteur/ia/ouvert.ts';
 import type { AppelOutil, MessageOutil, ReponseRelais, TourQuestion } from '../moteur/ia/relais.ts';
@@ -18,6 +18,8 @@ export interface Env {
 
 const ORIGINES = /^https:\/\/youhamm17\.github\.io$|^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/;
 const TAILLE_MAX = 120_000;
+/** Une photo réduite par la page pèse environ 300 Ko ; le base64 en ajoute un tiers. */
+const TAILLE_IMAGE = 1_500_000;
 const JETONS_MAX = 6_000;
 
 /** Modèles offerts sur le plan gratuit, dans l'ordre d'essai : le second ne sert que si le premier est saturé. */
@@ -103,6 +105,16 @@ async function tour(env: Env, reglage: Reglage, d: DemandeOutils<unknown>, echan
   return { texte, appels, appel: { ...l, date: new Date().toISOString(), dureeMs: Date.now() - debut } };
 }
 
+/** Lit une photo. Le texte revient à la page, qui le soumet ensuite comme n'importe quelle facture. */
+async function transcrire(env: Env, reglage: Reglage, image: string): Promise<ReponseRelais<{ texte: string }>> {
+  const debut = Date.now();
+  const messages = [{ role: 'system', content: CONSIGNE_TRANSCRIPTION }, { role: 'user', content: [{ type: 'image_url', image_url: { url: image } }, { type: 'text', text: 'Transcris cette image.' }] }];
+  // Seul le modèle principal voit les images : pas de relève ici.
+  const { texte, appels: _a, ...l } = await converser(env, { ...reglage, modele: reglage.modele ?? PRINCIPAL }, { messages });
+  if (!texte || /AUCUNE FACTURE/.test(texte)) throw new Refus(422, "Aucune facture lisible sur cette image.");
+  return { donnees: { texte }, appel: { ...l, date: new Date().toISOString(), dureeMs: Date.now() - debut } };
+}
+
 const court = (max: number) => z.string().trim().min(1).max(max);
 const appelOutil = z.object({ id: z.string().max(100), nom: z.string().max(60), parametres: z.unknown() });
 const echanges = z.array(z.union([z.object({ texte: z.string().max(20_000), appels: z.array(appelOutil).min(1).max(8) }), z.object({ id: z.string().max(100), resultat: z.string().max(40_000) })])).max(80);
@@ -112,6 +124,7 @@ const ENTREES = {
     comptes: z.array(z.object({ code: z.string().max(20), nom: z.string().max(120), categorie: z.string().max(60) })).max(300),
     fournisseurs: z.array(z.object({ code: z.string().max(20), nom: z.string().max(120), compteAchat: z.string().max(20) })).max(300),
   }),
+  image: z.object({ image: z.string().max(TAILLE_IMAGE).startsWith('data:image/jpeg;base64,') }),
   billet: z.object({ texte: court(10_000) }),
   question: z.object({
     question: court(500), jour: z.iso.date(),
@@ -125,6 +138,7 @@ const ENTREES = {
 type Traitement = (env: Env, reglage: Reglage, corps: unknown) => Promise<unknown>;
 const USAGES: Record<string, Traitement> = {
   saisie: (env, m, c) => repondre(env, m, demandeFacture(ENTREES.facture.parse(c))),
+  transcription: (env, m, c) => transcrire(env, m, ENTREES.image.parse(c).image),
   billet: (env, m, c) => repondre(env, m, demandeBillet(ENTREES.billet.parse(c).texte)),
   question: (env, m, c) => {
     const { question, jour, echanges } = ENTREES.question.parse(c);
@@ -163,7 +177,7 @@ export async function traiter(requete: Request, env: Env): Promise<Response> {
     const visiteur = requete.headers.get('cf-connecting-ip') ?? 'inconnu';
     if (env.DEBIT && !(await env.DEBIT.limit({ key: visiteur })).success) throw new Refus(429, 'Trop de demandes en une minute. Attendez un instant.');
     const brut = await requete.text();
-    if (brut.length > TAILLE_MAX) throw new Refus(413, 'La demande est trop longue.');
+    if (brut.length > (usage === 'transcription' ? TAILLE_IMAGE : TAILLE_MAX)) throw new Refus(413, 'La demande est trop longue.');
     let corps: unknown;
     try { corps = JSON.parse(brut); } catch { throw new Refus(400, 'La demande est illisible.'); }
     return rendre(200, await traitement(env, { modele, reflechir: searchParams.get('reflexion') === 'oui' }, corps));

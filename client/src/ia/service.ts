@@ -51,6 +51,11 @@ export const ia = {
   async conciliation(e: EntreeConciliation): Promise<ReponseIA<Rapprochement>> {
     return EDITION === 'locale' ? requete('ia/conciliation', {}) : parRelais('conciliation', () => poster('conciliation', e), () => rapprocherLocalement(e), '');
   },
+  /** Sans secours : un texte de remplacement ferait croire que la photo a été lue. */
+  async transcrire(image: string): Promise<string> {
+    const { donnees } = await parRelais<{ texte: string }>('transcription', () => poster('transcription', { image }), () => null, 'La lecture de photo exige le modèle en direct.');
+    return donnees.texte;
+  },
   async ecarts(rapport: RapportComparable, criteres: Criteres, comparaison: Comparaison): Promise<ReponseIA<ExplicationEcart>> {
     return EDITION === 'locale' ? requete('ia/ecarts', { rapport, criteres }) : parRelais('ecarts', () => poster('ecarts', comparaison), () => expliquerLocalement(comparaison), '');
   },
