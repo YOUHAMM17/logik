@@ -16,8 +16,8 @@ export interface Env {
   DEBIT?: { limit: (p: { key: string }) => Promise<{ success: boolean }> };
 }
 
-/** Le site partage l'adresse du relais. S'y ajoutent l'ancienne adresse, le temps du déménagement, et le poste de développement. */
-const ORIGINES = /^https:\/\/youhamm17\.github\.io$|^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/;
+/** Le site partage l'adresse du relais, toujours admise. S'y ajoute le poste de développement. */
+const ORIGINES = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/;
 const TAILLE_MAX = 120_000;
 /** Une photo réduite par la page pèse environ 300 Ko ; le base64 en ajoute un tiers. */
 const TAILLE_IMAGE = 1_500_000;
