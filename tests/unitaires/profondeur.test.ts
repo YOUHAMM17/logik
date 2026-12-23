@@ -182,6 +182,10 @@ describe('questions sur les données', () => {
     const s = await regrouper(lecteur(monter()), { grille: 'facturesCap', par: 'nom', mesure: 'total' });
     expect(montantsSansSource('Total de 123\u00a0456,78, soit 12,50 %.', [s])).toEqual(['123\u00a0456,78']);
   });
+  it("signale aussi une somme faite par le modèle : elle peut mêler des factures et leurs paiements", () => {
+    const s = { titre: 'Transactions', total: 2, colonnes: [{ titre: 'Description', type: 'texte' as const }, { titre: 'Montant', type: 'montant' as const }], lignes: [['Facture', 703_647], ['Paiement', 703_647]] };
+    expect(montantsSansSource('Le chauffage a coûté 14 072,94 $.', [s])).toEqual(['14 072,94']);
+  });
 });
 
 describe('billets de soutien', () => {

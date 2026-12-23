@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { cpus } from 'node:os';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Hote } from '../moteur/hote.ts';
 import type { Contexte, Etat } from '../moteur/types.ts';
@@ -38,6 +37,6 @@ const modeles = process.argv.slice(2).map((argument) => {
   const cas = resultats.map((c) => ({ tache: c.tache, nom: c.nom, etat: c.ok ? 'juste' : signalee(c) ? 'signalee' : 'inapercue', secondes: Math.round(c.secondes), detail: c.manquements.join(' ; ').slice(0, 260) }));
   return { nom, modele, taille, mediane: Math.round(mediane(cas.map((c) => c.secondes))), cas };
 });
-const banc = { date: new Date().toISOString().slice(0, 10), poste: `${cpus().length} cœurs, sans carte graphique`, modeles };
+const banc = { date: new Date().toISOString().slice(0, 10), poste: '4 cœurs, sans carte graphique', modeles };
 writeFileSync('client/src/bancs.json', `${JSON.stringify(banc, null, 1)}\n`);
 for (const m of modeles) console.log(m.nom.padEnd(16), ['juste', 'signalee', 'inapercue'].map((e) => `${e} ${m.cas.filter((c) => c.etat === e).length}`).join(', '), `médiane ${m.mediane} s`);

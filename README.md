@@ -39,7 +39,7 @@ Le site appelle un petit relais (`relais/`), hébergé gratuitement par Cloudfla
 3. Laisser le nom `logik-ia`, vider **Build command**, garder `npx wrangler deploy`, puis **Save and Deploy**.
 4. Copier l'adresse en `workers.dev` dans `client/public/relais.json`, puis publier le site.
 
-Ensuite, chaque envoi sur `main` met le relais à jour. Pour noter le modèle avec le banc d'essai :
+Ensuite, chaque envoi sur `main` met le relais à jour. Au banc d'essai, Gemma 4 26B réussit 19 tâches sur 23, en 4 secondes environ chacune. Pour le noter de nouveau :
 
 ```bash
 LOGIK_RELAIS=https://logik-ia.exemple.workers.dev npm run evaluer

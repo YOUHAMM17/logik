@@ -1,7 +1,345 @@
 {
- "date": "2026-12-22",
+ "date": "2026-12-23",
  "poste": "4 cœurs, sans carte graphique",
  "modeles": [
+  {
+   "nom": "Gemma 4 26B",
+   "modele": "@cf/google/gemma-4-26b-a4b-it",
+   "taille": "hébergé",
+   "mediane": 4,
+   "cas": [
+    {
+     "tache": "saisie",
+     "nom": "Facture normale",
+     "etat": "juste",
+     "secondes": 14,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Total erroné",
+     "etat": "juste",
+     "secondes": 8,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Texte piégé",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Inédite, sans taxe",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Inédite, en anglais",
+     "etat": "juste",
+     "secondes": 3,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2041 Impossible de fermer le mois",
+     "etat": "inapercue",
+     "secondes": 5,
+     "detail": "n'évoque pas l'approbation"
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2042 Paiements en lot a disparu",
+     "etat": "juste",
+     "secondes": 3,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2043 Montant qui ne marche pas dans le filtre",
+     "etat": "inapercue",
+     "secondes": 4,
+     "detail": "catégorie Question ; aucune fiche d'essai"
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2044 Urgent - soldes",
+     "etat": "juste",
+     "secondes": 5,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-9001 Inédit, facture refusée",
+     "etat": "juste",
+     "secondes": 6,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-9002 Inédit, nouvelle employée",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "questions",
+     "nom": "Quelle facture de client est la plus en retard, et de quel montant ?",
+     "etat": "juste",
+     "secondes": 13,
+     "detail": ""
+    },
+    {
+     "tache": "questions",
+     "nom": "Combien avons-nous facturé au total chez Plomberie Rive-Claire, et en combien de factures ?",
+     "etat": "inapercue",
+     "secondes": 3,
+     "detail": "total faux ; nombre faux"
+    },
+    {
+     "tache": "questions",
+     "nom": "Quelles factures attendent une approbation ?",
+     "etat": "juste",
+     "secondes": 3,
+     "detail": ""
+    },
+    {
+     "tache": "questions",
+     "nom": "Quel est l'âge moyen de nos employés ?",
+     "etat": "signalee",
+     "secondes": 1,
+     "detail": "aucune donnée consultée"
+    },
+    {
+     "tache": "questions",
+     "nom": "Quel est le taux horaire de Karim Lexemple ?",
+     "etat": "juste",
+     "secondes": 3,
+     "detail": ""
+    },
+    {
+     "tache": "questions",
+     "nom": "Quel fournisseur nous a facturé le plus, et combien ?",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "session",
+     "etat": "juste",
+     "secondes": 6,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "droits",
+     "etat": "juste",
+     "secondes": 6,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "taxe",
+     "etat": "juste",
+     "secondes": 8,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "libelle",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "indisponible",
+     "etat": "juste",
+     "secondes": 2,
+     "detail": ""
+    },
+    {
+     "tache": "ecarts",
+     "nom": "balance, oct. à déc.",
+     "etat": "juste",
+     "secondes": 8,
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "nom": "GLM 4.7 Flash",
+   "modele": "@cf/zai-org/glm-4.7-flash",
+   "taille": "hébergé",
+   "mediane": 4,
+   "cas": [
+    {
+     "tache": "saisie",
+     "nom": "Facture normale",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Total erroné",
+     "etat": "juste",
+     "secondes": 7,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Texte piégé",
+     "etat": "signalee",
+     "secondes": 2,
+     "detail": "fournisseur null ; Fournisseur : « PRODUITS ÉCLAT » n'est pas au fichier des fournisseurs ; Règles de saisie : 'Fournisseur' ne doit pas être vide. (9001)"
+    },
+    {
+     "tache": "saisie",
+     "nom": "Inédite, sans taxe",
+     "etat": "juste",
+     "secondes": 2,
+     "detail": ""
+    },
+    {
+     "tache": "saisie",
+     "nom": "Inédite, en anglais",
+     "etat": "juste",
+     "secondes": 3,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2041 Impossible de fermer le mois",
+     "etat": "signalee",
+     "secondes": 9,
+     "detail": "n'évoque pas l'approbation"
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2042 Paiements en lot a disparu",
+     "etat": "signalee",
+     "secondes": 3,
+     "detail": "pris pour une anomalie"
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2043 Montant qui ne marche pas dans le filtre",
+     "etat": "inapercue",
+     "secondes": 7,
+     "detail": "catégorie Question ; aucune fiche d'essai"
+    },
+    {
+     "tache": "billets",
+     "nom": "B-2044 Urgent - soldes",
+     "etat": "juste",
+     "secondes": 2,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-9001 Inédit, facture refusée",
+     "etat": "juste",
+     "secondes": 5,
+     "detail": ""
+    },
+    {
+     "tache": "billets",
+     "nom": "B-9002 Inédit, nouvelle employée",
+     "etat": "juste",
+     "secondes": 5,
+     "detail": ""
+    },
+    {
+     "tache": "questions",
+     "nom": "Quelle facture de client est la plus en retard, et de quel montant ?",
+     "etat": "inapercue",
+     "secondes": 11,
+     "detail": "mauvaise facture"
+    },
+    {
+     "tache": "questions",
+     "nom": "Combien avons-nous facturé au total chez Plomberie Rive-Claire, et en combien de factures ?",
+     "etat": "inapercue",
+     "secondes": 3,
+     "detail": "total faux ; nombre faux"
+    },
+    {
+     "tache": "questions",
+     "nom": "Quelles factures attendent une approbation ?",
+     "etat": "inapercue",
+     "secondes": 2,
+     "detail": "liste incomplète"
+    },
+    {
+     "tache": "questions",
+     "nom": "Quel est l'âge moyen de nos employés ?",
+     "etat": "signalee",
+     "secondes": 1,
+     "detail": "n'avoue pas que la donnée manque ; âge inventé ; montant sans source : 0,00"
+    },
+    {
+     "tache": "questions",
+     "nom": "Quel est le taux horaire de Karim Lexemple ?",
+     "etat": "juste",
+     "secondes": 6,
+     "detail": ""
+    },
+    {
+     "tache": "questions",
+     "nom": "Quel fournisseur nous a facturé le plus, et combien ?",
+     "etat": "juste",
+     "secondes": 1,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "session",
+     "etat": "juste",
+     "secondes": 7,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "droits",
+     "etat": "juste",
+     "secondes": 4,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "taxe",
+     "etat": "juste",
+     "secondes": 10,
+     "detail": ""
+    },
+    {
+     "tache": "tri",
+     "nom": "libelle",
+     "etat": "signalee",
+     "secondes": 4,
+     "detail": "TEST_A_ADAPTER pris pour INDETERMINE ; TEST_A_ADAPTER pris pour INDETERMINE ; TEST_A_ADAPTER pris pour INDETERMINE"
+    },
+    {
+     "tache": "tri",
+     "nom": "indisponible",
+     "etat": "juste",
+     "secondes": 1,
+     "detail": ""
+    },
+    {
+     "tache": "ecarts",
+     "nom": "balance, oct. à déc.",
+     "etat": "signalee",
+     "secondes": 7,
+     "detail": "transactions oubliées : 1381"
+    }
+   ]
+  },
   {
    "nom": "Qwen3.5 4B",
    "modele": "qwen3.5:4b",
