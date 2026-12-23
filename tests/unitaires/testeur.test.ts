@@ -41,6 +41,14 @@ describe('testeur IA', () => {
     expect(c.etapes.map((e) => e.accepte)).toEqual([true, false, true, true]);
   });
 
+  it('arrête un modèle qui répète le même geste, sans fausser le journal', async () => {
+    const { d, faire } = preparer('GL-01');
+    const p = { description: 'x', lignes: [{ compte: '612000', debit: 100, credit: 0 }, { compte: '111100', debit: 0, credit: 90 }] };
+    for (let i = 0; i < 2; i++) expect(await faire('inscrire_transaction', p)).toMatch(/^REFUSÉ/);
+    expect(await faire('inscrire_transaction', p)).toMatch(/^Geste déjà fait.*9007/);
+    expect(d.conclure('').etapes).toHaveLength(2);
+  });
+
   it("sans constat, l'essai est non concluant", () => {
     expect(preparer('GL-01').d.conclure('Tout va bien !').verdict).toBe('non concluant');
   });

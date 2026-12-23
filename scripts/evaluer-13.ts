@@ -28,6 +28,27 @@ if (quoi.includes('conciliation')) {
   console.log(`${(r.appel.dureeMs / 1000).toFixed(1)} s, ${r.appel.jetonsEntree + r.appel.jetonsSortie} jetons`);
 }
 
+if (quoi.includes('conciliation')) {
+  // Libellés absents de l'application, avec la réponse attendue : la consigne ne doit pas réussir seulement l'exemple.
+  const inedits: [libelle: string, montant: number, action: string, compte: string | null][] = [
+    ['TENUE DE COMPTE NOV', -1_295, 'ecriture', '616000'], ['ENERGIE BOREALE PREAUTORISE', -21_440, 'ecriture', '621000'], ['VIR INTERAC RECU J BOUCHER', 30_000, 'examiner', null],
+    ['DENEIGEMENT FLOCON CHQ 88', -45_600, 'ecart', '633000'], ['HONORAIRES CABINET CPA', -80_000, 'ecriture', '613000'], ['CHQ SANS PROVISION FRAIS', -4_500, 'ecriture', '616000'],
+  ];
+  const m = monter();
+  m.appeler('conciliation.importer', { csv: m.appeler('conciliation.lire', {}).exemple! });
+  const { comptes } = m.appeler('conciliation.lire', {}).pourIA!;
+  const e = { comptes, lignes: inedits.map(([description, montant], i) => ({ no: i + 1, date: '2026-11-20', description, montant })), circulation: [{ no: 1500, date: '2026-11-18', description: 'Contrat de déneigement', montant: -46_500, contreparties: ['633000'] }, { no: 1501, date: '2026-11-19', description: 'Paiement - Produits Éclat', montant: -36_248, contreparties: ['212100'] }] };
+  const r = await poster<ReponseRelais<Rapprochement>>('conciliation', e);
+  let justes = 0;
+  for (const p of r.donnees.propositions) {
+    const [libelle, , action, compte] = inedits[p.ligne - 1]!;
+    const ok = p.action === action && p.compte === compte;
+    if (ok) justes++;
+    console.log(ok ? 'JUSTE' : 'FAUX ', libelle, '->', p.action, p.transactions, p.compte, `(attendu ${action} ${compte})`);
+  }
+  console.log(`Inédits : ${justes} / ${inedits.length}`);
+}
+
 if (quoi.includes('essais')) {
   const cas: [string, Defaut | null][] = [...FICHES_ESSAYABLES.map((f): [string, null] => [f.id, null]), ...DEFAUTS.flatMap((d) => d.fiches.map((f): [string, Defaut] => [f, d.cle]))];
   let justes = 0;

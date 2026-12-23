@@ -17,8 +17,8 @@ export const DEFAUTS: { cle: Defaut; titre: string; fiches: string[] }[] = [
   { cle: 'periode', titre: "Une période se ferme malgré une facture en attente", fiches: ['GL-06'] },
 ];
 
-/** Fiches que les outils ci-dessous permettent d'exécuter sans écran. */
-const ESSAYABLES = ['GL-01', 'GL-02', 'GL-03', 'GL-06', 'CAP-01', 'CAP-02', 'CAP-03', 'CAP-04', 'CAP-05', 'CAP-06', 'CAP-07', 'CAR-01', 'CAR-02', 'CAR-03'];
+/** Fiches que les outils ci-dessous permettent d'exécuter sans écran. CAR-03 n'y est pas : elle demande de voir une ligne en rouge. */
+const ESSAYABLES = ['GL-01', 'GL-02', 'GL-03', 'GL-06', 'CAP-01', 'CAP-02', 'CAP-03', 'CAP-04', 'CAP-05', 'CAP-06', 'CAP-07', 'CAR-01', 'CAR-02'];
 export const FICHES_ESSAYABLES: FicheEssai[] = FICHES.filter((f) => ESSAYABLES.includes(f.id));
 
 export type VerdictEssai = 'réussi' | 'échoué' | 'non concluant';
@@ -57,12 +57,19 @@ export function demandeEssai(fiche: FicheEssai, jour: string, defaut: Defaut | n
   const copie = copieIsolee(jour, defaut);
   const lire: Lecteur = async (a, p) => copie.appeler(a, p);
   const etapes: EtapeEssai[] = [];
+  let dernier = '';
+  let repetitions = 0;
   let constat: Pick<ConstatEssai, 'verdict' | 'attendu' | 'obtenu'> | null = null;
 
   const outil = <S extends z.ZodType>(name: string, description: string, entree: S, faire: (p: z.infer<S>) => string | Promise<string>): Outil => ({
     name, description, entree,
     async executer(parametres) {
       const p = entree.parse(parametres);
+      // Un modèle peut tourner en rond : au troisième geste identique de suite, on le lui dit au lieu de recommencer.
+      const cle = `${name} ${JSON.stringify(p)}`;
+      repetitions = cle === dernier ? repetitions + 1 : 1;
+      dernier = cle;
+      if (repetitions > 2) return `Geste déjà fait deux fois, même réponse : ${etapes.at(-1)!.reponse} Passe à l'étape suivante ou conclus.`;
       const e: EtapeEssai = { outil: name, parametres: p, reponse: '', accepte: true };
       try { e.reponse = await faire(p); } catch (x) {
         const code = (x as { code?: unknown }).code;
