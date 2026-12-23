@@ -65,11 +65,11 @@ export async function demanderLocal<T>(d: { schema: z.ZodType<T>; consigne: stri
   return { donnees: lu.data, modele: reponse.model, usages: [usage] };
 }
 
-export async function consulterLocal(d: { consigne: string; contenu: string; outils: Outil[]; toursMax: number }): Promise<{ texte: string; modele: string; usages: Usage[] }> {
+export async function consulterLocal(d: { consigne: string; contenu: string; outils: Outil[]; toursMax: number; fini?: () => boolean }): Promise<{ texte: string; modele: string; usages: Usage[] }> {
   const messages: Message[] = [{ role: 'system', content: d.consigne }, { role: 'user', content: d.contenu }];
   const tools = d.outils.map((o) => ({ type: 'function', function: { name: o.name, description: o.description, parameters: z.toJSONSchema(o.entree) } }));
   const usages: Usage[] = [];
-  for (let tour = 0; tour < d.toursMax; tour++) {
+  for (let tour = 0; tour < d.toursMax && !d.fini?.(); tour++) {
     const { reponse, usage } = await converser({ messages, tools });
     usages.push(usage);
     const appels = reponse.message.tool_calls ?? [];
@@ -87,5 +87,6 @@ export async function consulterLocal(d: { consigne: string; contenu: string; out
       messages.push({ role: 'tool', tool_name: f.name, content });
     }
   }
+  if (d.fini?.()) return { texte: '', modele: config.modele, usages };
   throw new Error("Le modèle local n'a pas conclu après plusieurs consultations.");
 }

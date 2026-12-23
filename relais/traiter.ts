@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { Demande } from '../moteur/ia/demandes.ts';
+import type { Demande, DemandeOutils } from '../moteur/ia/demandes.ts';
 import { demandeBilan, demandeBillet, demandeEcarts, demandeFacture, demandeQuestion, demandeRapprochement, demandeTest, demandeTriage } from '../moteur/ia/demandes.ts';
+import { demandeEssai, FICHES_ESSAYABLES } from '../moteur/ia/testeur.ts';
 import { decrireChamps, extraireJson, type Champ } from '../moteur/ia/ouvert.ts';
 import type { AppelOutil, MessageOutil, ReponseRelais, TourQuestion } from '../moteur/ia/relais.ts';
 
@@ -88,12 +89,11 @@ async function repondre<T>(env: Env, reglage: Reglage, d: Demande<T>): Promise<R
 }
 
 /** Un tour de question. Les outils s'exécutent dans le navigateur, avec les droits de la personne : ici, on ne voit que leurs résultats. */
-async function tourQuestion(env: Env, reglage: Reglage, e: { question: string; jour: string; echanges: MessageOutil[] }): Promise<TourQuestion> {
+async function tour(env: Env, reglage: Reglage, d: DemandeOutils<unknown>, echanges: MessageOutil[]): Promise<TourQuestion> {
   const debut = Date.now();
-  const d = demandeQuestion(async () => { throw new Error('Lecture impossible ici'); }, e.question, e.jour);
   const messages = [
     { role: 'system', content: d.consigne }, { role: 'user', content: d.contenu },
-    ...e.echanges.map((m) => ('appels' in m
+    ...echanges.map((m) => ('appels' in m
       ? { role: 'assistant', content: m.texte, tool_calls: m.appels.map((a) => ({ id: a.id, type: 'function', function: { name: a.nom, arguments: JSON.stringify(a.parametres) } })) }
       : { role: 'tool', tool_call_id: m.id, content: m.resultat })),
   ];
@@ -105,6 +105,7 @@ async function tourQuestion(env: Env, reglage: Reglage, e: { question: string; j
 
 const court = (max: number) => z.string().trim().min(1).max(max);
 const appelOutil = z.object({ id: z.string().max(100), nom: z.string().max(60), parametres: z.unknown() });
+const echanges = z.array(z.union([z.object({ texte: z.string().max(20_000), appels: z.array(appelOutil).min(1).max(8) }), z.object({ id: z.string().max(100), resultat: z.string().max(40_000) })])).max(80);
 const ENTREES = {
   facture: z.object({
     texte: court(20_000), aujourdhui: z.iso.date(),
@@ -114,8 +115,9 @@ const ENTREES = {
   billet: z.object({ texte: court(10_000) }),
   question: z.object({
     question: court(500), jour: z.iso.date(),
-    echanges: z.array(z.union([z.object({ texte: z.string().max(20_000), appels: z.array(appelOutil).min(1).max(8) }), z.object({ id: z.string().max(100), resultat: z.string().max(40_000) })])).max(40),
+    echanges,
   }),
+  essai: z.object({ fiche: z.enum(FICHES_ESSAYABLES.map((f) => f.id)), jour: z.iso.date(), echanges }),
   /** Objets calculés par le moteur : une forme inattendue est refusée plus bas, sans détail. */
   libre: z.looseObject({}),
 };
@@ -124,7 +126,15 @@ type Traitement = (env: Env, reglage: Reglage, corps: unknown) => Promise<unknow
 const USAGES: Record<string, Traitement> = {
   saisie: (env, m, c) => repondre(env, m, demandeFacture(ENTREES.facture.parse(c))),
   billet: (env, m, c) => repondre(env, m, demandeBillet(ENTREES.billet.parse(c).texte)),
-  question: (env, m, c) => tourQuestion(env, m, ENTREES.question.parse(c) as Parameters<typeof tourQuestion>[2]),
+  question: (env, m, c) => {
+    const { question, jour, echanges } = ENTREES.question.parse(c);
+    return tour(env, m, demandeQuestion(async () => { throw new Error('Lecture impossible ici'); }, question, jour), echanges as MessageOutil[]);
+  },
+  essai: (env, m, c) => {
+    const { fiche, jour, echanges } = ENTREES.essai.parse(c);
+    // Les outils décrits ici ne servent qu'à présenter leur forme au modèle : ils s'exécutent dans la page.
+    return tour(env, m, demandeEssai(FICHES_ESSAYABLES.find((f) => f.id === fiche)!, jour, null), echanges as MessageOutil[]);
+  },
   conciliation: (env, m, c) => repondre(env, m, demandeRapprochement(ENTREES.libre.parse(c) as never)),
   ecarts: (env, m, c) => repondre(env, m, demandeEcarts(ENTREES.libre.parse(c) as never)),
   triage: (env, m, c) => repondre(env, m, demandeTriage(ENTREES.libre.parse(c) as never)),

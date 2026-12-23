@@ -13,6 +13,7 @@ import { expliquerLocalement } from './ecarts.ts';
 import { rapprocherLocalement, type EntreeConciliation, type Rapprochement } from './banque.ts';
 import { TESTS_SECOURS, verifierCode } from './essais.ts';
 import { formater } from '../montants.ts';
+import { presenter } from './presenter.ts';
 import { elementsDe, MODULES, trouverEcran } from '../menus.ts';
 import { schemaBilan, schemaBillet, schemaEcarts, schemaFacture, schemaRapprochement, schemaTest, schemaTriage } from './schemas.ts';
 
@@ -33,7 +34,7 @@ export interface Demande<T> {
 }
 
 export interface Outil { name: string; description: string; entree: z.ZodType; /** Contrôle les paramètres, puis lit. Une erreur retourne au modèle. */ executer: (parametres: unknown) => Promise<string> }
-export interface DemandeOutils<T> { usage: string; consigne: string; contenu: string; outils: Outil[]; conclure: (texte: string) => T; secours: () => Promise<T | null> }
+export interface DemandeOutils<T> { usage: string; consigne: string; contenu: string; outils: Outil[]; /** Nombre d'échanges permis avec le modèle. */ toursMax?: number; /** Vrai quand l'essentiel est obtenu : inutile de rappeler le modèle. */ fini?: () => boolean; conclure: (texte: string) => T; secours: () => Promise<T | null> }
 
 const definir = <S extends z.ZodType>(o: { name: string; description: string; entree: S; executer: (p: z.infer<S>) => Promise<string> }): Outil => ({ ...o, executer: async (p) => o.executer(o.entree.parse(p)) });
 
@@ -162,12 +163,6 @@ ${TESTS_SECOURS[fiche.id === 'CAP-01' ? 'CAR-01' : 'CAP-01']!.code}`,
     },
     secours: () => TESTS_SECOURS[fiche.id] ?? null,
   };
-}
-
-/** Les montants partent vers le modèle déjà mis en forme : il n'a aucune conversion à faire. */
-function presenter(s: TableauSource): string {
-  const rendre = (v: string | number | null, i: number) => (v === null ? '' : typeof v === 'number' ? `${formater(v)}${s.colonnes[i]!.type === 'pourcent' ? ' %' : ''}` : v);
-  return [...(s.avis ?? []), `${s.titre} : ${s.lignes.length} ligne(s) montrée(s) sur ${s.total}`, s.colonnes.map((c) => c.titre).join(' | '), ...s.lignes.map((l) => l.map(rendre).join(' | ')), ...(s.totaux ? [`Totaux calculés par Logik : ${s.totaux.flatMap((t, i) => (t === null ? [] : [`${s.colonnes[i]!.titre} ${formater(t)}`])).join(' ; ')}`] : [])].join('\n');
 }
 
 /** Répond à une question avec des outils en lecture seule, qui passent par les droits de l'utilisateur. */

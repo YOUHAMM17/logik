@@ -53,10 +53,10 @@ export function renverserTransaction(portee: Portee, p: { no: number }) {
 }
 
 /** Reçoit l'état voulu, jamais une bascule : répéter la demande donne le même résultat. */
-export function definirPeriode({ d }: Portee, p: { annee: number; mois: number; ouverte: boolean }) {
+export function definirPeriode({ d, ctx }: Portee, p: { annee: number; mois: number; ouverte: boolean }) {
   const periode = d.periodes.find((x) => x.annee === p.annee && x.mois === p.mois);
   if (!periode) throw erreur('INTROUVABLE');
-  if (!p.ouverte && periode.ouverte) exigerFermable(d, `${p.annee}-${String(p.mois).padStart(2, '0')}`);
+  if (!p.ouverte && periode.ouverte && !ctx.pannes.has('periode')) exigerFermable(d, `${p.annee}-${String(p.mois).padStart(2, '0')}`);
   periode.ouverte = p.ouverte;
   return periode;
 }

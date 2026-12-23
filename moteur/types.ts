@@ -314,12 +314,14 @@ export interface Etat {
   sessions: Session[];
 }
 
+/** Défauts réservés à la copie isolée du testeur IA. */
+export type Defaut = 'taxe' | 'total' | 'separation' | 'periode';
 export type Panne = 'session' | 'droits' | 'taxe' | 'libelle' | 'indisponible';
 
 export interface Contexte {
   /** Date du jour au format AAAA-MM-JJ, figée pendant les tests. */
   aujourdhui: string;
   maintenant: number;
-  pannes: ReadonlySet<Panne>;
+  pannes: ReadonlySet<Panne | Defaut>;
   nouveauJeton: () => string;
 }

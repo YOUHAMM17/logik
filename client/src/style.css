@@ -402,3 +402,10 @@ input.heures { width: 80px; }
 .fichier { position: absolute; width: 1px !important; height: 1px; min-height: 0 !important; opacity: 0; }
 label.bouton { position: relative; cursor: pointer; }
 label.bouton:focus-within { outline: 2px solid var(--fonce); outline-offset: 2px; }
+
+/* Testeur IA */
+.gestes { padding-left: 24px; }
+.gestes li { margin-bottom: 10px; overflow-wrap: anywhere; }
+.gestes span { color: #444; }
+.gestes code { display: block; margin-top: 2px; padding: 4px 8px; border-left: 3px solid var(--moyen); background: #f7f8f7; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+.gestes .refuse code { border-color: #e0a348; background: #fff9ee; }

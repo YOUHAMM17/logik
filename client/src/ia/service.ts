@@ -7,7 +7,8 @@ import { TESTS_SECOURS } from '../../../moteur/ia/essais.ts';
 import { ANALYSES_SECOURS, BILLETS } from '../../../moteur/ia/billets.ts';
 import { questionPrete } from '../../../moteur/ia/questions.ts';
 import { redigerBilan } from '../../../moteur/campagne.ts';
-import type { Campagne } from '../../../moteur/types.ts';
+import type { Campagne, Defaut } from '../../../moteur/types.ts';
+import type { ConstatEssai, EtapeEssai } from '../../../moteur/ia/testeur.ts';
 import type { Comparaison, RapportComparable } from '../../../moteur/comparaison.ts';
 import type { Criteres } from '../../../moteur/rapports.ts';
 import { FICHES } from '../../../moteur/fiches.ts';
@@ -71,6 +72,13 @@ export const ia = {
       const { questionParRelais } = await import('../../../moteur/ia/relais.ts');
       return questionParRelais(poster, appeler, question, jour);
     }, async () => (await questionPrete(question)?.repondre(appeler, jour)) ?? null, "Le mode secours ne répond qu'aux questions proposées.");
+  },
+  async essai(fiche: string, defaut: Defaut | null, surEtape: (e: EtapeEssai) => void): Promise<ReponseIA<ConstatEssai>> {
+    if (EDITION === 'locale') return requete('ia/essai', { fiche, defaut });
+    return parRelais('essai', async () => {
+      const { essaiParRelais } = await import('../../../moteur/ia/relais.ts');
+      return essaiParRelais(poster, FICHES.find((f) => f.id === fiche)!, contexte.value!.aujourdhui, defaut, surEtape);
+    }, () => null, "Le testeur IA n'a pas de mode secours : un constat inventé ne vaudrait rien.");
   },
   async billet(texte: string): Promise<ReponseIA<AnalyseBillet>> {
     if (EDITION === 'locale') return requete('ia/billet', { texte });

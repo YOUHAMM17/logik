@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MODELES, traiter, type Env } from '../../relais/traiter.ts';
-import { questionParRelais, type Poster } from '../../moteur/ia/relais.ts';
+import { essaiParRelais, questionParRelais, type Poster } from '../../moteur/ia/relais.ts';
 import { ANALYSES_SECOURS } from '../../moteur/ia/billets.ts';
 import { expliquerLocalement } from '../../moteur/ia/ecarts.ts';
 import { exemplesFactures, saisieSecours } from '../../moteur/ia/saisie.ts';
@@ -115,4 +115,19 @@ it('une question lit les données avec les droits de la personne, tour après to
   expect(outils[0]).toMatch(/^Erreur : /);
   expect(outils[0]).not.toContain('Ladémo');
   expect(outils[1]).toContain('PLOM01');
+});
+
+it("le testeur IA agit dans la page, et le relais n'apprend jamais le défaut caché", async () => {
+  const facture = { fournisseur: 'BURE01', noFacture: 'ESS-9', montantAvantTaxes: 1_000, totalSaisi: 1_149.75 };
+  const suite = [appelerOutil('saisir_facture_fournisseur', facture), appelerOutil('conclure', { verdict: 'échoué', attendu: 'TVQ de 99,75', obtenu: 'Refus 9024' })];
+  const { envoyer, vus } = relais(() => suite.shift());
+  const envois: string[] = [];
+  const poster = (async (usage: string, corps: unknown) => { envois.push(JSON.stringify(corps)); return (await envoyer(`/ia/${usage}`, corps)).corps; }) as unknown as Poster;
+  const etapes: string[] = [];
+  const r = await essaiParRelais(poster, FICHES.find((f) => f.id === 'CAP-03')!, JOUR, 'taxe', (e) => { etapes.push(e.reponse); });
+  expect(r.donnees).toMatchObject({ verdict: 'échoué', etapes: [{ accepte: false }] });
+  expect(etapes[0]).toContain('1 145,00'.replace(' ', '\u00a0'));
+  // Le constat rendu, le modèle n'est pas rappelé pour rien.
+  expect(vus).toHaveLength(2);
+  expect(envois.join()).not.toContain('taxe"');
 });

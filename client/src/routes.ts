@@ -33,6 +33,7 @@ export const router = createRouter({
         { path: 'page/comparaison', component: () => import('./ia/Comparaison.vue') },
         { path: 'page/centreQA', component: () => import('./ia/CentreQA.vue') },
         { path: 'page/generateur', component: () => import('./ia/Generateur.vue') },
+        { path: 'page/testeur', component: () => import('./ia/Testeur.vue') },
         { path: 'page/methode', component: () => import('./ia/Methode.vue') },
         { path: 'page/journalIA', component: () => import('./ia/JournalIA.vue') },
       ],

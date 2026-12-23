@@ -74,7 +74,7 @@ export function preparerFacture({ d, ctx }: Pick<Portee, 'd' | 'ctx'>, p: Saisie
   const taxes = p.taxes ?? fournisseur.taxes;
   // Panne volontaire « taxe » : taux de TVQ erroné, pour démontrer la détection d'une vraie régression.
   const calcul = calculerFacture(lignes, taxes, ctx.pannes.has('taxe') ? 9_500 : TAUX_TVQ);
-  if (calcul.total !== p.montantTotal) throw erreur('FACTURE_TOTAL', formater(p.montantTotal), formater(calcul.total));
+  if (calcul.total !== p.montantTotal && !ctx.pannes.has('total')) throw erreur('FACTURE_TOTAL', formater(p.montantTotal), formater(calcul.total));
   return { fournisseur, lignes, taxes, calcul };
 }
 
@@ -135,11 +135,11 @@ export function annulerFacture(portee: Portee, p: { no: number }): FactureCap {
   return f;
 }
 
-function exigerApprouvable({ d, session }: Portee, no: number): FactureCap {
+function exigerApprouvable({ d, ctx, session }: Portee, no: number): FactureCap {
   const f = d.facturesCap.find((x) => x.no === no);
   if (!f) throw erreur('INTROUVABLE');
   if (f.statut !== 'À approuver') throw erreur('NON_APPROUVABLE', f.noFacture);
-  if (f.creePar === session.utilisateur) throw erreur('SEPARATION');
+  if (f.creePar === session.utilisateur && !ctx.pannes.has('separation')) throw erreur('SEPARATION');
   return f;
 }
 

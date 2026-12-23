@@ -15,7 +15,8 @@ import { FICHES } from '../moteur/fiches.ts';
 import { config, RACINE } from './config.ts';
 import { ecrireJson, lireJson } from './fichiers.ts';
 import { lireJournal } from './ia/client.ts';
-import { analyserBillet, controlerCode, expliquerEcarts, genererTest, lireFacture, rapprocher, rediger, repondreQuestion, trierEchecs } from './ia/usages.ts';
+import { DEFAUTS, FICHES_ESSAYABLES } from '../moteur/ia/testeur.ts';
+import { analyserBillet, controlerCode, essayerFiche, expliquerEcarts, genererTest, lireFacture, rapprocher, rediger, repondreQuestion, trierEchecs } from './ia/usages.ts';
 import { DOSSIER_QA, etatQA, lancerSuite, lireRapports } from './qa.ts';
 
 /** Seul ce poste peut parler au serveur : il écrit des fichiers et lance des tests. */
@@ -119,6 +120,15 @@ export function creerApp() {
     exigerEcran(r, '90.10.104');
     const reponse = await analyserBillet(texteDe(r.body.texte, 'Texte du billet', 10_000));
     if (!reponse) throw new ErreurMetier(9080, "Le mode secours ne connaît que les billets d'exemple. Configurez l'accès à l'IA pour en analyser d'autres.");
+    return reponse;
+  });
+  app.post<{ Body: { fiche: string; defaut: string | null } }>('/api/ia/essai', async (r) => {
+    const c = exigerEcran(r, '90.20.204');
+    const fiche = FICHES_ESSAYABLES.find((f) => f.id === r.body.fiche);
+    const defaut = r.body.defaut === null ? null : DEFAUTS.find((x) => x.cle === r.body.defaut)?.cle;
+    if (!fiche || defaut === undefined) throw erreur('INTROUVABLE');
+    const reponse = await essayerFiche(fiche, c.aujourdhui, defaut);
+    if (!reponse) throw new ErreurMetier(9080, "Le testeur IA n'a pas de mode secours. Configurez l'accès à l'IA pour l'utiliser.");
     return reponse;
   });
   app.post<{ Body: { campagne: string } }>('/api/ia/bilan', async (r) => {

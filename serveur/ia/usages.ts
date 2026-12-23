@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import type { Campagne, DonneesCompagnie, FicheEssai } from '../../moteur/types.ts';
+import { demandeEssai } from '../../moteur/ia/testeur.ts';
+import type { Campagne, Defaut, DonneesCompagnie, FicheEssai } from '../../moteur/types.ts';
 import type { Comparaison } from '../../moteur/comparaison.ts';
 import type { BilanCampagne, RapportQA, ReponseIA } from '../../moteur/ia/contrats.ts';
 import type { Lecteur } from '../../moteur/ia/questions.ts';
@@ -29,6 +30,9 @@ export function controlerCode(code: string) {
     detail: diagnostics.length ? ts.flattenDiagnosticMessageText(diagnostics[0]!.messageText, ' ') : 'TypeScript valide',
   }];
 }
+
+/** Réservé au serveur : la page suit les étapes à la fin, pas en direct. */
+export const essayerFiche = (fiche: FicheEssai, jour: string, defaut: Defaut | null) => consulter(demandeEssai(fiche, jour, defaut));
 
 export function genererTest(fiche: FicheEssai) {
   const fichier = fichierEcran(fiche.pgm);

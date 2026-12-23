@@ -113,10 +113,10 @@ export function consulter<T>(d: DemandeOutils<T>): Promise<ReponseIA<T> | null> 
   return essayer({
     usage: d.usage, empreinte: [d.contenu], rejouer: false, secours: d.secours,
     async appeler() {
-      if (local) { const { texte, ...l } = await consulterLocal({ ...d, toursMax: TOURS_MAX }); return { ...l, donnees: d.conclure(texte) }; }
+      if (local) { const { texte, ...l } = await consulterLocal({ ...d, toursMax: d.toursMax ?? TOURS_MAX }); return { ...l, donnees: d.conclure(texte) }; }
       const boucle = claude().beta.messages.toolRunner({
         ...COMMUN, model: config.modele, system: d.consigne, messages: [{ role: 'user', content: d.contenu }],
-        output_config: { effort: 'medium' }, tools: d.outils.map((o) => betaTool({ name: o.name, description: o.description, inputSchema: z.toJSONSchema(o.entree) as never, run: (p) => o.executer(p) })), max_iterations: TOURS_MAX,
+        output_config: { effort: 'medium' }, tools: d.outils.map((o) => betaTool({ name: o.name, description: o.description, inputSchema: z.toJSONSchema(o.entree) as never, run: (p) => o.executer(p) })), max_iterations: d.toursMax ?? TOURS_MAX,
       });
       const usages: Usage[] = [];
       for await (const tour of boucle) usages.push(tour.usage);
