@@ -39,6 +39,11 @@ describe('le relais', () => {
     expect(JSON.stringify(vus[0])).not.toContain('poème');
   });
 
+  it('sert le site qui partage son adresse', async () => {
+    const { envoyer } = relais(() => dire(ANALYSES_SECOURS.menu));
+    expect((await envoyer('/ia/billet', billet, { origin: 'https://relais.exemple' })).statut).toBe(200);
+  });
+
   it.each([
     ['un autre site', '/ia/billet', billet, { origin: 'https://ailleurs.exemple' }, 403],
     ['un usage inconnu', '/ia/constructor', billet, undefined, 404],

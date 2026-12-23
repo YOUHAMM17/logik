@@ -16,6 +16,7 @@ export interface Env {
   DEBIT?: { limit: (p: { key: string }) => Promise<{ success: boolean }> };
 }
 
+/** Le site partage l'adresse du relais. S'y ajoutent l'ancienne adresse, le temps du déménagement, et le poste de développement. */
 const ORIGINES = /^https:\/\/youhamm17\.github\.io$|^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/;
 const TAILLE_MAX = 120_000;
 /** Une photo réduite par la page pèse environ 300 Ko ; le base64 en ajoute un tiers. */
@@ -158,14 +159,14 @@ const USAGES: Record<string, Traitement> = {
 
 export async function traiter(requete: Request, env: Env): Promise<Response> {
   const origine = requete.headers.get('origin');
-  const permise = origine !== null && ORIGINES.test(origine);
+  const { pathname, searchParams, origin } = new URL(requete.url);
+  const permise = origine !== null && (origine === origin || ORIGINES.test(origine));
   const entetes: Record<string, string> = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'Origin', ...(permise ? { 'access-control-allow-origin': origine, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400' } : {}) };
   const rendre = (statut: number, corps: unknown) => new Response(corps === null ? null : JSON.stringify(corps), { status: statut, headers: entetes });
   if (requete.method === 'OPTIONS') return rendre(204, null);
   if (origine !== null && !permise) return rendre(403, { message: "Ce relais ne sert que le site de Logik." });
 
-  const { pathname, searchParams } = new URL(requete.url);
-  if (requete.method === 'GET' && pathname === '/') return rendre(200, { service: 'Logik, relais vers un modèle ouvert', modele: PRINCIPAL });
+  if (requete.method === 'GET' && pathname === '/ia') return rendre(200, { service: 'Logik, relais vers un modèle ouvert', modele: PRINCIPAL });
   const usage = /^\/ia\/([a-z]+)$/.exec(pathname)?.[1];
   const traitement = usage && Object.hasOwn(USAGES, usage) ? USAGES[usage] : undefined;
   if (requete.method !== 'POST' || !traitement) return rendre(404, { message: 'Adresse inconnue.' });

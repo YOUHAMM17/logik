@@ -44,6 +44,6 @@ const decisions = [
       <li>Un encaissement non distribué ne peut pas être appliqué plus tard : il faut l'annuler et le ressaisir.</li>
       <li>Logik n'est pas conçu pour de vraies données comptables.</li>
     </ul>
-    <p>Code source : <a href="https://github.com/YOUHAMM17/logik" target="_blank" rel="noopener">github.com/YOUHAMM17/logik</a></p>
+    <p>Le code source se consulte sur demande.</p>
   </section>
 </template>

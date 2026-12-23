@@ -1,9 +1,12 @@
 {
-  // Relais de l'édition web vers un modèle ouvert. Déployé par Cloudflare à chaque envoi sur main.
+  // Édition web et son relais vers un modèle ouvert, à la même adresse. Déployés par Cloudflare à chaque envoi sur main.
   "name": "logik-ia",
   "main": "relais/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // Les fichiers du site sont servis directement ; seules les adresses qui n'y sont pas réveillent le relais.
+  "build": { "command": "npm run build:web" },
+  "assets": { "directory": "./dist-web" },
   "ai": { "binding": "AI" },
   "ratelimits": [{ "name": "DEBIT", "namespace_id": "1701", "simple": { "limit": 40, "period": 60 } }],
   "observability": { "enabled": true }

@@ -1,6 +1,6 @@
 # Logik : consignes pour Claude Code
 
-Prototype comptable avec IA et centre QA. Données fictives, dépôt public.
+Prototype comptable avec IA et centre QA. Données fictives, site public. Un envoi sur `main` publie le site.
 
 ## Vérifier son travail
 

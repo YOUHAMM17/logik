@@ -4,7 +4,7 @@ Deux publics, deux scénarios. Pour l'équipe QA : le premier. Pour toute la com
 
 # Sur le site web, l'IA en direct (5 minutes)
 
-Rien à installer : https://youhamm17.github.io/logik/. L'essayer une fois le matin même ; si le quota du jour est épuisé, l'écran le dit.
+Rien à installer : https://logik-ia.ec091334.workers.dev/. L'essayer une fois le matin même ; si le quota du jour est épuisé, l'écran le dit.
 
 **1. Le défaut caché (2 min), le moment fort.** Logik IA, Testeur IA. Demander à quelqu'un dans la salle de choisir le défaut, sur la fiche qui le touche : CAP-03 pour la TVQ, CAP-04 pour le total, CAP-05 pour l'approbation, GL-06 pour la période. Lancer.
 > « L'IA ne sait pas qu'il y a un défaut. Le code le sait. Regardez le journal : c'est ce que Logik a vraiment répondu. »

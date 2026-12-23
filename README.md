@@ -2,7 +2,7 @@
 
 Prototype de logiciel comptable (grand livre, comptes à payer, comptes à recevoir, paie) avec assistance IA et centre QA intégré. **Toutes les données sont fictives.** Projet personnel, non affilié à un éditeur de logiciel.
 
-**Essayer en ligne : https://youhamm17.github.io/logik/**
+**Essayer en ligne : https://logik-ia.ec091334.workers.dev/**
 
 ## Par où commencer
 
@@ -32,16 +32,16 @@ Sur l'accueil, « Suivez une visite guidée selon votre métier » : direction, 
 | IA | Modèle ouvert par le relais s'il est branché, sinon mode secours, identifié comme tel | En direct si un accès est configuré |
 | Playwright | Exécutions réelles enregistrées | Exécuté devant vous |
 
-## L'IA en direct sur le site
+## Le site et son IA en direct
 
-Le site appelle un petit relais (`relais/`), hébergé gratuitement par Cloudflare, qui interroge un modèle ouvert (Gemma 4 26B). Il n'y a aucune clé dans la page. Le plan gratuit donne 10 000 neurones par jour ; au-delà, les appels sont refusés, jamais facturés, et Logik passe en mode secours.
+Le site et son relais (`relais/`) sont hébergés gratuitement par Cloudflare, à la même adresse. Le relais interroge un modèle ouvert (Gemma 4 26B). Il n'y a aucune clé dans la page. Le plan gratuit donne 10 000 neurones par jour ; au-delà, les appels sont refusés, jamais facturés, et Logik passe en mode secours.
 
 1. Créer un compte sur [dash.cloudflare.com](https://dash.cloudflare.com/sign-up), plan gratuit.
 2. **Workers & Pages**, **Create application**, **GitHub**, puis choisir ce dépôt.
 3. Laisser le nom `logik-ia`, vider **Build command**, garder `npx wrangler deploy`, puis **Save and Deploy**.
-4. Copier l'adresse en `workers.dev` dans `client/public/relais.json`, puis publier le site.
+4. Ouvrir l'adresse en `workers.dev`. `client/public/relais.json` vaut « / » : le site trouve son relais tout seul.
 
-Ensuite, chaque envoi sur `main` met le relais à jour. Au banc d'essai, Gemma 4 26B réussit 19 tâches sur 23, en 4 secondes environ chacune. Pour le noter de nouveau :
+Ensuite, chaque envoi sur `main` publie le site et le relais. Le dépôt peut être privé. Au banc d'essai, Gemma 4 26B réussit 19 tâches sur 23, en 4 secondes environ chacune. Pour le noter de nouveau :
 
 ```bash
 LOGIK_RELAIS=https://logik-ia.exemple.workers.dev npm run evaluer
@@ -124,7 +124,6 @@ npm run evaluer
 | `npm run rapports` | Réenregistre les exécutions montrées dans l'édition web |
 | `npm run evaluer` | Note le modèle d'IA configuré sur 19 cas dont la bonne réponse est connue |
 | `npm run mesures` | Recompte les chiffres de la page « Comment Logik a été construit » |
-| `npm run publier` | Publie l'édition web sur GitHub Pages |
 
 ## Organisation du code
 
